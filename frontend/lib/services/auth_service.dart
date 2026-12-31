@@ -25,13 +25,15 @@ class AuthService {
     String? baseUrl,
     http.Client? client,
     SessionStorage? sessionStorage,
-  })  : baseUrl = baseUrl ?? ApiConfig.baseUrl,
+  })  : _explicitBaseUrl = baseUrl,
         _client = client ?? http.Client(),
         sessionStorage = sessionStorage ?? SessionStorage();
 
-  final String baseUrl;
+  final String? _explicitBaseUrl;
   final http.Client _client;
   final SessionStorage sessionStorage;
+
+  String get baseUrl => _explicitBaseUrl ?? ApiConfig.baseUrl;
 
   Future<SessionData?> restoreSession() {
     return sessionStorage.loadValidSession();
@@ -43,9 +45,12 @@ class AuthService {
 
   String _connectionError(Object error) {
     if (error is TimeoutException) {
-      return 'Connection to C++ backend ($baseUrl) timed out. Ensure your phone and laptop are on the same Wi-Fi and Windows Firewall allows port ${ApiConfig.port}.';
+      return 'Connection to C++ backend ($baseUrl) timed out. Ensure phone and laptop are on the same Wi-Fi and Windows Firewall allows port ${ApiConfig.port}.';
     }
-    return 'Cannot reach C++ backend at $baseUrl. Start fundora_server.exe --serve --host 0.0.0.0 --port ${ApiConfig.port} and verify Wi-Fi/firewall.';
+    if (error is FormatException) {
+      return 'Received an invalid response from $baseUrl. Verify fundora_server.exe is running on port ${ApiConfig.port}.';
+    }
+    return 'Cannot reach C++ backend at $baseUrl ($error). Start fundora_server.exe --serve --host 0.0.0.0 --port ${ApiConfig.port}.';
   }
 
   Future<AuthResult> checkHealth() async {

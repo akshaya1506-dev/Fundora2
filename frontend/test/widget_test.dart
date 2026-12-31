@@ -1007,6 +1007,15 @@ void main() {
   test('ApiConfig and AuthService.checkHealth verify LAN backend connectivity', () async {
     expect(ApiConfig.lanHost, '10.220.44.7');
     expect(ApiConfig.port, 8080);
+    expect(ApiConfig.windowsLocalhostUrl, 'http://127.0.0.1:8080');
+    expect(ApiConfig.androidEmulatorUrl, 'http://10.0.2.2:8080');
+    expect(ApiConfig.androidPhysicalUrl, 'http://10.220.44.7:8080');
+
+    ApiConfig.selectTarget(BackendTarget.androidEmulator);
+    expect(ApiConfig.baseUrl, 'http://10.0.2.2:8080');
+    ApiConfig.selectTarget(BackendTarget.windowsLocalhost);
+    expect(ApiConfig.baseUrl, 'http://127.0.0.1:8080');
+    ApiConfig.setRuntimeBaseUrl(null);
 
     final mockClient = MockClient((request) async {
       if (request.url.path == '/api/health') {

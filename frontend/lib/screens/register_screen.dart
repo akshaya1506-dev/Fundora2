@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../config/api_config.dart';
 import '../services/auth_service.dart';
 import '../theme/fundora_theme.dart';
 import '../utils/input_validators.dart';
@@ -311,6 +312,85 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   'Create Account',
                                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                                 ),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: FundoraColors.ivoryContainer,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: FundoraColors.purpleOutline),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Backend: ${_authService.baseUrl}',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: FundoraColors.textMuted,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () async {
+                                      final health = await _authService.checkHealth();
+                                      if (!mounted) return;
+                                      setState(() {
+                                        _statusMessage = health.message;
+                                        _statusIsError = !health.success;
+                                      });
+                                    },
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    child: const Text(
+                                      'Test Connection',
+                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  ChoiceChip(
+                                    label: const Text('LAN Phone', style: TextStyle(fontSize: 11)),
+                                    selected: ApiConfig.activeTarget == BackendTarget.physicalDevice,
+                                    visualDensity: VisualDensity.compact,
+                                    onSelected: (_) => setState(
+                                      () => ApiConfig.selectTarget(BackendTarget.physicalDevice),
+                                    ),
+                                  ),
+                                  ChoiceChip(
+                                    label: const Text('Emulator (10.0.2.2)', style: TextStyle(fontSize: 11)),
+                                    selected: ApiConfig.activeTarget == BackendTarget.androidEmulator,
+                                    visualDensity: VisualDensity.compact,
+                                    onSelected: (_) => setState(
+                                      () => ApiConfig.selectTarget(BackendTarget.androidEmulator),
+                                    ),
+                                  ),
+                                  ChoiceChip(
+                                    label: const Text('Localhost', style: TextStyle(fontSize: 11)),
+                                    selected: ApiConfig.activeTarget == BackendTarget.windowsLocalhost,
+                                    visualDensity: VisualDensity.compact,
+                                    onSelected: (_) => setState(
+                                      () => ApiConfig.selectTarget(BackendTarget.windowsLocalhost),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 8),
                         TextButton(

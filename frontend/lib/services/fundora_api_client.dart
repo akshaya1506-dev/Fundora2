@@ -12,14 +12,16 @@ class FundoraApiClient {
   FundoraApiClient({
     String? baseUrl,
     http.Client? client,
-  })  : baseUrl = baseUrl ?? ApiConfig.baseUrl,
+  })  : _explicitBaseUrl = baseUrl,
         _client = client ?? http.Client();
 
   static final FundoraApiClient instance = FundoraApiClient();
 
-  final String baseUrl;
+  final String? _explicitBaseUrl;
   final http.Client _client;
   Database? _localDb;
+
+  String get baseUrl => _explicitBaseUrl ?? ApiConfig.baseUrl;
 
   /// Initializes local SQLite database on mobile/desktop platforms.
   Future<Database?> getLocalDb() async {
