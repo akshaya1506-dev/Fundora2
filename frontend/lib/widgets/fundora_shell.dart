@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../screens/contributions_screen.dart';
 import '../screens/funds_screen.dart';
-import '../screens/goals_screen.dart';
 import '../screens/groups_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/module_overview_screen.dart';
@@ -81,7 +81,7 @@ class _FundoraShellState extends State<FundoraShell> {
       // 2: Funds
       const FundsScreen(),
       // 3: Contributions
-      const GoalsScreen(),
+      const ContributionsScreen(),
       // 4: Expenses
       const ModuleOverviewScreen(
         title: 'Expenses',

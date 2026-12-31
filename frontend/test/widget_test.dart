@@ -424,4 +424,62 @@ void main() {
     expect(find.text('₹8,000'), findsWidgets);
     expect(find.text('40% of current balance allocated'), findsOneWidget);
   });
+
+  testWidgets('Contribution tracking supports recording, receipts, and verification status', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    // Navigate to Contributions via sidebar
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FundoraSidebar),
+        matching: find.text('Contributions'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Contribution Tracking'), findsOneWidget);
+    expect(find.text('Asha Rao'), findsOneWidget);
+
+    // Record a new contribution
+    await tester.tap(find.widgetWithText(FilledButton, 'Record Contribution'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Meera Nair');
+    await tester.enterText(fields.at(1), '7500');
+    await tester.enterText(fields.at(2), '31 Dec 2026');
+    await tester.enterText(fields.at(3), 'UPI-5500112233');
+    await tester.enterText(fields.at(4), 'receipt_meera.pdf');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Meera Nair'), findsOneWidget);
+    expect(find.text('receipt_meera.pdf'), findsOneWidget);
+
+    // Open receipt bottom sheet and mark Verified
+    await tester.tap(find.text('Meera Nair'));
+    await tester.pumpAndSettle();
+    expect(find.text('Contribution Receipt'), findsOneWidget);
+    expect(find.text('UPI-5500112233'), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.widgetWithText(ChoiceChip, 'Verified'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Verified'),
+      ),
+      findsWidgets,
+    );
+  });
 }
