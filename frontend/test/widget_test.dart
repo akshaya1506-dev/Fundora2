@@ -4,13 +4,65 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fundora/main.dart';
 import 'package:fundora/services/auth_service.dart';
+import 'package:fundora/services/session_storage.dart';
 import 'package:fundora/theme/fundora_theme.dart';
 import 'package:fundora/widgets/fundora_sidebar.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('Valid persisted session restores dashboard and logout clears it', (WidgetTester tester) async {
+    final storage = SessionStorage();
+    await storage.saveSession(
+      SessionData(
+        token: 'persisted_token',
+        email: 'member@fundora.app',
+        phone: '+919876543210',
+        name: 'Asha Rao',
+        expiresAt: DateTime.now().add(const Duration(days: 2)),
+      ),
+    );
+
+    await tester.pumpWidget(
+      FundoraApp(authService: AuthService(sessionStorage: storage)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Total Pooled Savings'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Log out'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome to Fundora'), findsOneWidget);
+    expect(await storage.loadValidSession(), isNull);
+  });
+
+  testWidgets('Expired persisted session forces login and clears storage', (WidgetTester tester) async {
+    final storage = SessionStorage();
+    await storage.saveSession(
+      SessionData(
+        token: 'expired_token',
+        email: 'member@fundora.app',
+        phone: '+919876543210',
+        name: 'Asha Rao',
+        expiresAt: DateTime.now().subtract(const Duration(minutes: 5)),
+      ),
+    );
+
+    await tester.pumpWidget(
+      FundoraApp(authService: AuthService(sessionStorage: storage)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome to Fundora'), findsOneWidget);
+    expect(await storage.loadValidSession(), isNull);
+  });
   testWidgets('LoginScreen shows email, +91 phone, password toggle, forgot password, and connects to backend', (WidgetTester tester) async {
     final mockClient = MockClient((request) async {
       if (request.url.path == '/api/auth/login') {
@@ -46,6 +98,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
 
     expect(find.text('Welcome to Fundora'), findsOneWidget);
     expect(find.text('+91'), findsOneWidget);
@@ -96,6 +149,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('New to Fundora? Create Account'));
     await tester.tap(find.text('New to Fundora? Create Account'));

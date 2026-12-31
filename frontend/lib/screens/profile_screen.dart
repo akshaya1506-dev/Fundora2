@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/fundora_theme.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.onLogout});
+
+  final VoidCallback? onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -46,9 +48,9 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Card(
+        const Card(
           child: Column(
-            children: const [
+            children: [
               ListTile(
                 leading: Icon(Icons.notifications_outlined, color: FundoraColors.royalPurple),
                 title: Text('Contribution Reminders'),
@@ -65,13 +67,27 @@ class ProfileScreen extends StatelessWidget {
               Divider(height: 1),
               ListTile(
                 leading: Icon(Icons.security_outlined, color: FundoraColors.lavender),
-                title: Text('Security & Privacy'),
-                subtitle: Text('Local SQLite + encrypted sync'),
-                trailing: Icon(Icons.chevron_right),
+                title: Text('Persistent Session'),
+                subtitle: Text('Stay signed in for 7 days until logout'),
+                trailing: Icon(Icons.verified_outlined, color: FundoraColors.royalPurple),
               ),
             ],
           ),
         ),
+        if (onLogout != null) ...[
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: onLogout,
+            icon: const Icon(Icons.logout, color: FundoraColors.coral),
+            label: const Text(
+              'Log Out',
+              style: TextStyle(
+                color: FundoraColors.coral,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

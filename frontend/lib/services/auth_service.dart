@@ -3,31 +3,46 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'session_storage.dart';
+
 class AuthResult {
   const AuthResult({
     required this.success,
     required this.message,
     this.token,
+    this.session,
   });
 
   final bool success;
   final String message;
   final String? token;
+  final SessionData? session;
 }
 
 class AuthService {
   AuthService({
     String? baseUrl,
     http.Client? client,
+    SessionStorage? sessionStorage,
   })  : baseUrl = baseUrl ?? _defaultBaseUrl(),
-        _client = client ?? http.Client();
+        _client = client ?? http.Client(),
+        sessionStorage = sessionStorage ?? SessionStorage();
 
   final String baseUrl;
   final http.Client _client;
+  final SessionStorage sessionStorage;
 
   static String _defaultBaseUrl() {
     if (kIsWeb) return 'http://127.0.0.1:8080';
     return 'http://10.0.2.2:8080';
+  }
+
+  Future<SessionData?> restoreSession() {
+    return sessionStorage.loadValidSession();
+  }
+
+  Future<void> logout() {
+    return sessionStorage.clearSession();
   }
 
   Future<AuthResult> login({
@@ -54,10 +69,22 @@ class AuthService {
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode == 200 && data['status'] == 'ok') {
+        final token = (data['token'] as String?) ?? '';
+        final user = (data['user'] as Map<String, dynamic>?) ?? const {};
+        final session = SessionData(
+          token: token,
+          email: (user['email'] as String?) ?? email.trim(),
+          phone: (user['phone'] as String?) ?? normalizedPhone,
+          name: (user['name'] as String?) ?? 'Fundora Member',
+          expiresAt: DateTime.now().add(sessionStorage.sessionDuration),
+        );
+        await sessionStorage.saveSession(session);
+
         return AuthResult(
           success: true,
           message: (data['message'] as String?) ?? 'Login successful',
-          token: data['token'] as String?,
+          token: token,
+          session: session,
         );
       }
 
@@ -106,10 +133,21 @@ class AuthService {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if ((response.statusCode == 200 || response.statusCode == 201) &&
           data['status'] == 'ok') {
+        final token = (data['token'] as String?) ?? '';
+        final session = SessionData(
+          token: token,
+          email: email.trim(),
+          phone: normalizedPhone,
+          name: name.trim(),
+          expiresAt: DateTime.now().add(sessionStorage.sessionDuration),
+        );
+        await sessionStorage.saveSession(session);
+
         return AuthResult(
           success: true,
           message: (data['message'] as String?) ?? 'Registration successful',
-          token: data['token'] as String?,
+          token: token,
+          session: session,
         );
       }
 

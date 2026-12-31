@@ -10,7 +10,9 @@ import 'fundora_sidebar.dart';
 import 'responsive_layout.dart';
 
 class FundoraShell extends StatefulWidget {
-  const FundoraShell({super.key});
+  const FundoraShell({super.key, this.onLogout});
+
+  final VoidCallback? onLogout;
 
   @override
   State<FundoraShell> createState() => _FundoraShellState();
@@ -133,7 +135,7 @@ class _FundoraShellState extends State<FundoraShell> {
         ],
       ),
       // 9: Profile
-      const ProfileScreen(),
+      ProfileScreen(onLogout: widget.onLogout),
       // 10: Layouts
       const ModuleOverviewScreen(
         title: 'Layouts',
@@ -199,6 +201,12 @@ class _FundoraShellState extends State<FundoraShell> {
               style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.3),
             ),
             actions: [
+              if (widget.onLogout != null)
+                IconButton(
+                  tooltip: 'Log out',
+                  icon: const Icon(Icons.logout),
+                  onPressed: widget.onLogout,
+                ),
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: Chip(
