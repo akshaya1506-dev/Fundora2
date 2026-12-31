@@ -561,4 +561,62 @@ void main() {
     expect(find.text('Restricted Comparison Records'), findsOneWidget);
     expect(find.text('Community Comparison Table'), findsNothing);
   });
+
+  testWidgets('Expense approval system allows authorized reviewers to approve/reject with reasons', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    // Navigate to Expenses via sidebar
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FundoraSidebar),
+        matching: find.text('Expenses'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Open pending Medical Aid Payout request
+    await tester.tap(find.text('Medical Aid Payout for member emergency'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(FilledButton, 'Approve'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Reject'), findsOneWidget);
+
+    // Approve with reason
+    await tester.tap(find.widgetWithText(FilledButton, 'Approve'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextFormField),
+      ),
+      'Verified hospital receipt.',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm Approve'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Verified hospital receipt.'), findsOneWidget);
+
+    // Dismiss sheet and switch to Member role
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Administrator'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Member').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Medical Aid Payout for member emergency'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Approve'), findsNothing);
+    expect(
+      find.text(
+        'Only Administrators and Treasurers can approve or reject expense requests.',
+      ),
+      findsOneWidget,
+    );
+  });
 }
