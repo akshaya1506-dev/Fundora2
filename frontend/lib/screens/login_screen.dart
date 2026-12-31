@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/auth_service.dart';
 import '../theme/fundora_theme.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -316,7 +317,30 @@ class _LoginScreenState extends State<LoginScreen> {
                                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                                 ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => RegisterScreen(
+                                  authService: _authService,
+                                  onRegisterSuccess: () {
+                                    Navigator.of(context).pop();
+                                    widget.onLoginSuccess();
+                                  },
+                                ),
+                              ),
+                            );
+                          },
+                          child: const Text(
+                            'New to Fundora? Create Account',
+                            style: TextStyle(
+                              color: FundoraColors.royalPurple,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
                         Text(
                           'Connected to C++ backend (${_authService.baseUrl})',
                           textAlign: TextAlign.center,

@@ -73,6 +73,58 @@ class AuthService {
     }
   }
 
+  Future<AuthResult> register({
+    required String name,
+    required String email,
+    required String phoneNumber,
+    required String password,
+    required String communityName,
+    required String communityRole,
+    String city = '',
+  }) async {
+    final normalizedPhone = phoneNumber.startsWith('+91')
+        ? phoneNumber
+        : '+91${phoneNumber.replaceAll(RegExp(r'[\s-]'), '')}';
+
+    try {
+      final response = await _client
+          .post(
+            Uri.parse('$baseUrl/api/auth/register'),
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'name': name.trim(),
+              'email': email.trim(),
+              'phone': normalizedPhone,
+              'password': password,
+              'community_name': communityName.trim(),
+              'community_role': communityRole,
+              'city': city.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 6));
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      if ((response.statusCode == 200 || response.statusCode == 201) &&
+          data['status'] == 'ok') {
+        return AuthResult(
+          success: true,
+          message: (data['message'] as String?) ?? 'Registration successful',
+          token: data['token'] as String?,
+        );
+      }
+
+      return AuthResult(
+        success: false,
+        message: (data['message'] as String?) ?? 'Unable to register account',
+      );
+    } catch (_) {
+      return const AuthResult(
+        success: false,
+        message: 'Unable to reach C++ backend server. Start fundora_server and try again.',
+      );
+    }
+  }
+
   Future<AuthResult> forgotPassword({required String identifier}) async {
     try {
       final response = await _client

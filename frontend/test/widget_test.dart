@@ -69,6 +69,63 @@ void main() {
     expect(find.text('Total Pooled Savings'), findsOneWidget);
   });
 
+  testWidgets('RegisterScreen validates fields and submits registration to backend', (WidgetTester tester) async {
+    final mockClient = MockClient((request) async {
+      if (request.url.path == '/api/auth/register') {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['name'], 'Asha Rao');
+        expect(body['phone'], '+919876543210');
+        expect(body['community_name'], 'Sunrise Savings Circle');
+        return http.Response(
+          jsonEncode({
+            'status': 'ok',
+            'message': 'Registration successful',
+            'token': 'reg_token',
+          }),
+          201,
+        );
+      }
+      return http.Response('{"status":"error"}', 404);
+    });
+
+    await tester.pumpWidget(
+      FundoraApp(
+        authService: AuthService(
+          baseUrl: 'http://127.0.0.1:8080',
+          client: mockClient,
+        ),
+      ),
+    );
+
+    await tester.ensureVisible(find.text('New to Fundora? Create Account'));
+    await tester.tap(find.text('New to Fundora? Create Account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Join Fundora'), findsOneWidget);
+    expect(find.text('COMMUNITY DETAILS'), findsOneWidget);
+
+    // Trigger validation errors with empty form
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Create Account'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Account'));
+    await tester.pump();
+    expect(find.text('Enter your full name (at least 2 characters)'), findsOneWidget);
+
+    // Fill valid values
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Asha Rao');
+    await tester.enterText(fields.at(1), 'asha@fundora.app');
+    await tester.enterText(fields.at(2), '9876543210');
+    await tester.enterText(fields.at(3), 'secret123');
+    await tester.enterText(fields.at(4), 'secret123');
+    await tester.enterText(fields.at(5), 'Sunrise Savings Circle');
+
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Create Account'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Total Pooled Savings'), findsOneWidget);
+  });
+
   testWidgets('FundoraApp applies brand palette and renders mobile NavigationBar + drawer', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;

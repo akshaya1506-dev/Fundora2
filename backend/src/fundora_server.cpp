@@ -138,6 +138,51 @@ ApiResponse FundoraServer::handle_request(
         return {200, "application/json", serialize_json(payload)};
     }
 
+    if (method == "POST" && path == "/api/auth/register") {
+        Json::Value req;
+        std::string parse_err;
+        if (!parse_json_body(body, req, parse_err)) {
+            return json_error(400, "Invalid JSON payload");
+        }
+
+        const std::string name = req.get("name", "").asString();
+        const std::string email = req.get("email", "").asString();
+        const std::string phone = req.get("phone", "").asString();
+        const std::string password = req.get("password", "").asString();
+        const std::string community_name = req.get("community_name", "").asString();
+        const std::string community_role = req.get("community_role", "Member").asString();
+
+        if (name.size() < 2) {
+            return json_error(400, "Please enter your full name");
+        }
+        if (!is_valid_email(email)) {
+            return json_error(400, "Please enter a valid email address");
+        }
+        if (!is_valid_indian_mobile(phone)) {
+            return json_error(400, "Please enter a valid +91 10-digit mobile number");
+        }
+        if (password.size() < 6) {
+            return json_error(400, "Password must be at least 6 characters");
+        }
+        if (community_name.size() < 3) {
+            return json_error(400, "Please enter your community name");
+        }
+
+        Json::Value user;
+        user["name"] = name;
+        user["email"] = email;
+        user["phone"] = phone;
+        user["community_name"] = community_name;
+        user["community_role"] = community_role;
+
+        Json::Value payload;
+        payload["status"] = "ok";
+        payload["message"] = "Registration successful";
+        payload["token"] = "fundora_session_token_v1";
+        payload["user"] = user;
+        return {201, "application/json", serialize_json(payload)};
+    }
+
     if (method == "POST" && path == "/api/auth/forgot-password") {
         Json::Value req;
         std::string parse_err;

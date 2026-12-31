@@ -70,6 +70,17 @@ int main() {
     );
     assert(bad_pw.status_code == 400);
 
+    // Valid registration
+    const auto reg_ok = server.handle_request(
+        "POST",
+        "/api/auth/register",
+        R"({"name":"Asha Rao","email":"asha@fundora.app","phone":"+919876543210","password":"secret123","community_name":"Sunrise Chit Circle","community_role":"Organizer"})"
+    );
+    assert(reg_ok.status_code == 201);
+    const auto reg_json = parse_json(reg_ok.body);
+    assert(reg_json["status"].asString() == "ok");
+    assert(reg_json["user"]["community_name"].asString() == "Sunrise Chit Circle");
+
     // Forgot password
     const auto forgot_ok = server.handle_request(
         "POST",
