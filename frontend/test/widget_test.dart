@@ -11,6 +11,7 @@ import 'package:fundora/services/auth_service.dart';
 import 'package:fundora/services/session_storage.dart';
 import 'package:fundora/theme/fundora_theme.dart';
 import 'package:fundora/utils/currency_formatter.dart';
+import 'package:fundora/utils/india_locale.dart';
 import 'package:fundora/utils/report_exporter.dart';
 import 'package:fundora/widgets/fundora_sidebar.dart';
 
@@ -894,5 +895,42 @@ void main() {
     expect(find.text('rohan.k@fundora.app'), findsOneWidget);
     expect(find.text('+91 98450 11223'), findsOneWidget);
     expect(find.text('30 Dec 2026 · 16:05 IST'), findsOneWidget);
+  });
+
+  testWidgets('India configuration supports INR, +91 mobile, DD-MM-YYYY, Asia/Kolkata, and English/Tamil languages', (WidgetTester tester) async {
+    final utcSample = DateTime.utc(2026, 12, 31, 9, 53);
+    expect(formatDdMmYyyy(utcSample), '31-12-2026');
+    expect(formatIstTimestamp(utcSample), '31-12-2026 · 15:23 IST');
+    expect(formatIndianMobile('9876543210'), '+91 98765 43210');
+    expect(formatInr(1250000), '₹12,50,000');
+
+    tester.view.physicalSize = const Size(1440, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    // Navigate to Settings via sidebar
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FundoraSidebar),
+        matching: find.text('Settings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Settings & India Locale'), findsOneWidget);
+    expect(find.text('₹ (INR)'), findsOneWidget);
+    expect(find.text('+91 98765 43210'), findsOneWidget);
+    expect(find.text('31-12-2026'), findsOneWidget);
+    expect(find.text('Asia/Kolkata · IST (UTC+05:30)'), findsOneWidget);
+    expect(find.text('₹1,48,500 · ₹12,50,000'), findsOneWidget);
+
+    // Switch language to Tamil
+    await tester.tap(find.text('தமிழ்'));
+    await tester.pumpAndSettle();
+    expect(find.text('அமைப்புகள் & இந்தியா பகுதி'), findsOneWidget);
+    expect(find.text('டாஷ்போர்டு'), findsOneWidget);
   });
 }

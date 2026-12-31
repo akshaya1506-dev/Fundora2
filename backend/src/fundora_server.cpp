@@ -98,9 +98,23 @@ ApiResponse FundoraServer::handle_request(
     }
 
     if (method == "GET" && path == "/api/version") {
+        Json::Value languages(Json::arrayValue);
+        languages.append("en");
+        languages.append("ta");
+
+        Json::Value locale;
+        locale["country"] = "India";
+        locale["currency"] = "INR";
+        locale["currency_symbol"] = "₹";
+        locale["dial_code"] = "+91";
+        locale["date_format"] = "DD-MM-YYYY";
+        locale["timezone"] = "Asia/Kolkata";
+        locale["languages"] = languages;
+
         Json::Value payload;
         payload["name"] = "Fundora";
         payload["version"] = "1.0.0";
+        payload["locale"] = locale;
         return {200, "application/json", serialize_json(payload)};
     }
 

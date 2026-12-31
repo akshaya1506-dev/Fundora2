@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/fundora_strings.dart';
 import '../screens/activity_history_screen.dart';
 import '../screens/analytics_screen.dart';
 import '../screens/contributions_screen.dart';
@@ -12,6 +13,7 @@ import '../screens/module_overview_screen.dart';
 import '../screens/notifications_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/reports_screen.dart';
+import '../screens/settings_screen.dart';
 import '../theme/fundora_theme.dart';
 import 'fundora_sidebar.dart';
 import 'responsive_layout.dart';
@@ -30,6 +32,7 @@ class _FundoraShellState extends State<FundoraShell> {
   int _selectedIndex = 0;
   bool _sidebarCollapsed = false;
   int _unreadNotificationsCount = 3;
+  AppLanguage _language = AppLanguage.english;
 
   Future<void> _confirmAndLogout() async {
     final callback = widget.onLogout;
@@ -101,20 +104,9 @@ class _FundoraShellState extends State<FundoraShell> {
             setState(() => _unreadNotificationsCount = count),
       ),
       // 8: Settings
-      const ModuleOverviewScreen(
-        title: 'Settings',
-        subtitle: 'Configure notifications, storage, and theme preferences.',
-        icon: Icons.settings_outlined,
-        metrics: [
-          ('Theme', 'Brand Light'),
-          ('Database', 'SQLite3'),
-          ('Backend', 'C++20 API'),
-        ],
-        items: [
-          ('Color Palette', 'Royal Purple · Lavender · Coral · Warm Ivory', 'Active'),
-          ('Offline Sync', 'Local SQLite caching enabled', 'On'),
-          ('Push Alerts', 'Cycle reminders 24h before due date', 'On'),
-        ],
+      SettingsScreen(
+        language: _language,
+        onLanguageChanged: (lang) => setState(() => _language = lang),
       ),
       // 9: Profile
       ProfileScreen(onLogout: widget.onLogout == null ? null : _confirmAndLogout),
@@ -163,6 +155,7 @@ class _FundoraShellState extends State<FundoraShell> {
                     onSelect: (index) => _selectIndex(index, closeDrawer: true),
                     onLogout: widget.onLogout == null ? null : _confirmAndLogout,
                     unreadNotificationsCount: _unreadNotificationsCount,
+                    language: _language,
                   ),
                 )
               : null,
@@ -182,11 +175,33 @@ class _FundoraShellState extends State<FundoraShell> {
                     : null),
             title: Text(
               activeItem.label == 'Dashboard'
-                  ? 'Fundora'
-                  : 'Fundora · ${activeItem.label}',
+                  ? AppStrings.of(_language).appName
+                  : '${AppStrings.of(_language).appName} · ${AppStrings.of(_language).navLabel(activeItem.label)}',
               style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.3),
             ),
             actions: [
+              TextButton.icon(
+                onPressed: () {
+                  setState(() {
+                    _language = _language == AppLanguage.english
+                        ? AppLanguage.tamil
+                        : AppLanguage.english;
+                  });
+                },
+                icon: const Icon(
+                  Icons.translate,
+                  size: 16,
+                  color: FundoraColors.lavender,
+                ),
+                label: Text(
+                  _language.shortLabel,
+                  style: const TextStyle(
+                    color: FundoraColors.warmIvory,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
               IconButton(
                 tooltip: 'Global search',
                 icon: const Icon(Icons.search),
@@ -239,6 +254,7 @@ class _FundoraShellState extends State<FundoraShell> {
                       : () => setState(() => _sidebarCollapsed = !_sidebarCollapsed),
                   onLogout: widget.onLogout == null ? null : _confirmAndLogout,
                   unreadNotificationsCount: _unreadNotificationsCount,
+                  language: _language,
                 ),
               Expanded(
                 child: IndexedStack(

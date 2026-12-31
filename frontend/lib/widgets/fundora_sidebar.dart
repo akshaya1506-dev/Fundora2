@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/fundora_strings.dart';
 import '../theme/fundora_theme.dart';
 
 class FundoraNavItem {
@@ -103,6 +104,7 @@ class FundoraSidebar extends StatelessWidget {
     this.onToggleCollapse,
     this.onLogout,
     this.unreadNotificationsCount,
+    this.language = AppLanguage.english,
   });
 
   final int selectedIndex;
@@ -111,6 +113,7 @@ class FundoraSidebar extends StatelessWidget {
   final VoidCallback? onToggleCollapse;
   final VoidCallback? onLogout;
   final int? unreadNotificationsCount;
+  final AppLanguage language;
 
   @override
   Widget build(BuildContext context) {
@@ -216,6 +219,7 @@ class FundoraSidebar extends StatelessWidget {
       widgets.add(
         _SidebarTile(
           item: item,
+          labelOverride: AppStrings.of(language).navLabel(item.label),
           badgeOverride: effectiveBadge,
           selected: i == selectedIndex,
           collapsed: collapsed,
@@ -340,6 +344,7 @@ class _SidebarTile extends StatelessWidget {
     required this.collapsed,
     required this.onTap,
     this.badgeOverride,
+    this.labelOverride,
   });
 
   final FundoraNavItem item;
@@ -347,6 +352,7 @@ class _SidebarTile extends StatelessWidget {
   final bool collapsed;
   final VoidCallback onTap;
   final int? badgeOverride;
+  final String? labelOverride;
 
   @override
   Widget build(BuildContext context) {
@@ -386,7 +392,7 @@ class _SidebarTile extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    item.label,
+                    labelOverride ?? item.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

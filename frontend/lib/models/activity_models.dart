@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/fundora_theme.dart';
+import '../utils/india_locale.dart';
 
 enum ActivityCategory {
   fundCreation,
@@ -80,8 +81,6 @@ class ActivityLogService extends ChangeNotifier {
     String? amountInr,
   }) {
     final now = DateTime.now();
-    final hh = now.hour.toString().padLeft(2, '0');
-    final mm = now.minute.toString().padLeft(2, '0');
     _entries.insert(
       0,
       ActivityLogEntry(
@@ -89,7 +88,7 @@ class ActivityLogService extends ChangeNotifier {
         category: category,
         actionTitle: actionTitle,
         details: details,
-        timestamp: '31 Dec 2026 · $hh:$mm IST',
+        timestamp: formatIstTimestamp(now),
         actorName: actorName,
         actorRole: actorRole,
         actorEmail: actorEmail,

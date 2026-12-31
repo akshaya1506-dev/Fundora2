@@ -42,6 +42,10 @@ int main() {
     const auto version_json = parse_json(version.body);
     assert(version_json["name"].asString() == "Fundora");
     assert(version_json["version"].asString() == "1.0.0");
+    assert(version_json["locale"]["currency"].asString() == "INR");
+    assert(version_json["locale"]["dial_code"].asString() == "+91");
+    assert(version_json["locale"]["date_format"].asString() == "DD-MM-YYYY");
+    assert(version_json["locale"]["timezone"].asString() == "Asia/Kolkata");
 
     // Valid login
     const auto login_ok = server.handle_request(
