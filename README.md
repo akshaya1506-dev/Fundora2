@@ -1,5 +1,9 @@
 # Fundora
 
+<p align="center">
+  <img src="assets/images/fundora_logo.png" alt="Fundora Logo" width="380" />
+</p>
+
 > **Platform:** Android & Web (Flutter frontend) + C++20 backend (CMake)  
 > **Database:** SQLite3  
 > **Status:** Initial scaffold verified
