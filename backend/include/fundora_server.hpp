@@ -1,7 +1,8 @@
 #pragma once
 
+#include <sqlite3.h>
+
 #include <string>
-#include <unordered_map>
 
 namespace fundora {
 
@@ -17,18 +18,13 @@ struct ApiResponse {
     std::string body;
 };
 
-struct StoredUser {
-    std::string name;
-    std::string email;
-    std::string phone;
-    std::string password_hash;
-    std::string role;
-    std::string community_name;
-};
-
 class FundoraServer {
 public:
     explicit FundoraServer(ServerConfig config = {});
+    ~FundoraServer();
+
+    FundoraServer(const FundoraServer&) = delete;
+    FundoraServer& operator=(const FundoraServer&) = delete;
 
     const ServerConfig& config() const noexcept;
     ApiResponse handle_request(
@@ -41,9 +37,12 @@ public:
     std::string startup_banner() const;
 
 private:
+    bool init_database();
+    void seed_initial_data();
+    bool exec_sql(const char* sql) const;
+
     ServerConfig config_;
-    mutable std::unordered_map<std::string, StoredUser> users_by_email_;
-    mutable std::unordered_map<std::string, std::string> sessions_to_email_;
+    sqlite3* db_ = nullptr;
 };
 
 } // namespace fundora

@@ -2,16 +2,129 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <sstream>
 #include <string>
+
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#endif
+
+namespace {
+
+int run_http_loop(const fundora::FundoraServer& server) {
+#ifdef _WIN32
+    WSADATA wsa_data;
+    if (WSAStartup(MAKEWORD(2, 2), &wsa_data) != 0) {
+        std::cerr << "WSAStartup failed\n";
+        return 1;
+    }
+    SOCKET listen_fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (listen_fd == INVALID_SOCKET) {
+        WSACleanup();
+        return 1;
+    }
+#else
+    int listen_fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (listen_fd < 0) return 1;
+#endif
+
+    int opt = 1;
+    setsockopt(listen_fd, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&opt), sizeof(opt));
+
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(static_cast<unsigned short>(server.config().port));
+    addr.sin_addr.s_addr = INADDR_ANY;
+
+    if (bind(listen_fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 ||
+        listen(listen_fd, 16) != 0) {
+        std::cerr << "Failed to bind/listen on port " << server.config().port << '\n';
+#ifdef _WIN32
+        closesocket(listen_fd);
+        WSACleanup();
+#else
+        close(listen_fd);
+#endif
+        return 1;
+    }
+
+    std::cout << "Listening on http://" << server.config().host << ":" << server.config().port << '\n';
+
+    while (true) {
+        auto client_fd = accept(listen_fd, nullptr, nullptr);
+#ifdef _WIN32
+        if (client_fd == INVALID_SOCKET) continue;
+#else
+        if (client_fd < 0) continue;
+#endif
+
+        char buffer[16384];
+        const int received = recv(client_fd, buffer, sizeof(buffer) - 1, 0);
+        if (received > 0) {
+            buffer[received] = '\0';
+            std::string raw(buffer, received);
+
+            std::istringstream stream(raw);
+            std::string method, path;
+            stream >> method >> path;
+
+            std::string auth_header;
+            std::string line;
+            while (std::getline(stream, line)) {
+                if (!line.empty() && line.back() == '\r') line.pop_back();
+                if (line.empty()) break;
+                if (line.rfind("Authorization: ", 0) == 0 || line.rfind("authorization: ", 0) == 0) {
+                    auth_header = line.substr(15);
+                }
+            }
+
+            std::string req_body;
+            const auto body_pos = raw.find("\r\n\r\n");
+            if (body_pos != std::string::npos) {
+                req_body = raw.substr(body_pos + 4);
+            }
+
+            const auto res = server.handle_request(method, path, req_body, auth_header);
+            std::ostringstream http_res;
+            http_res << "HTTP/1.1 " << res.status_code << " OK\r\n"
+                     << "Content-Type: " << res.content_type << "; charset=utf-8\r\n"
+                     << "Access-Control-Allow-Origin: *\r\n"
+                     << "Access-Control-Allow-Methods: GET, POST, PATCH, OPTIONS\r\n"
+                     << "Access-Control-Allow-Headers: Content-Type, Authorization\r\n"
+                     << "Content-Length: " << res.body.size() << "\r\n"
+                     << "Connection: close\r\n\r\n"
+                     << res.body;
+            const std::string out = http_res.str();
+            send(client_fd, out.c_str(), static_cast<int>(out.size()), 0);
+        }
+
+#ifdef _WIN32
+        closesocket(client_fd);
+#else
+        close(client_fd);
+#endif
+    }
+}
+
+} // namespace
 
 int main(int argc, char* argv[]) {
     fundora::ServerConfig config;
     bool health_check = false;
+    bool serve = false;
 
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--health-check") {
             health_check = true;
+        } else if (arg == "--serve") {
+            serve = true;
         } else if (arg == "--port" && i + 1 < argc) {
             config.port = std::atoi(argv[++i]);
         } else if (arg == "--host" && i + 1 < argc) {
@@ -33,6 +146,10 @@ int main(int argc, char* argv[]) {
         return (response.status_code == 200 && db_ok) ? 0 : 1;
     }
 
-    std::cout << "Backend dependencies ready. Add HTTP listener routes to serve requests.\n";
+    if (serve) {
+        return run_http_loop(server);
+    }
+
+    std::cout << "Pass --serve to start HTTP REST listener or --health-check to verify.\n";
     return 0;
 }

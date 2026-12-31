@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/fund_models.dart';
+import '../services/fundora_api_client.dart';
 import '../theme/fundora_theme.dart';
 import '../utils/currency_formatter.dart';
 import '../widgets/financial_charts.dart';
@@ -131,6 +132,13 @@ class _FundsScreenState extends State<FundsScreen> {
       _selectedFundId = created.id;
       _txFilter = null;
     });
+    FundoraApiClient.instance.postJson('/api/funds', {
+      'id': created.id,
+      'name': created.name,
+      'category': created.category,
+      'target_amount': created.targetAmount,
+      'current_balance': created.currentBalance,
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Created fund "${created.name}"'),
@@ -166,6 +174,10 @@ class _FundsScreenState extends State<FundsScreen> {
         allocatedAmount: fund.allocatedAmount + result.$2,
         transactions: [newTx, ...fund.transactions],
       );
+    });
+    FundoraApiClient.instance.postJson('/api/funds/allocate', {
+      'id': fund.id,
+      'amount': result.$2,
     });
 
     ScaffoldMessenger.of(context).showSnackBar(

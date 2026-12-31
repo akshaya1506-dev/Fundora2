@@ -146,6 +146,46 @@ int main() {
     const auto missing = server.handle_request("GET", "/api/unknown");
     assert(missing.status_code == 404);
 
-    std::cout << "All Fundora security, PBKDF2 hashing, RBAC, and validation tests passed.\n";
+    // 6. Verify SQLite-backed CRUD for communities, funds, contributions, and expenses
+    const auto comm_list = server.handle_request("GET", "/api/communities");
+    assert(comm_list.status_code == 200);
+    assert(parse_json(comm_list.body)["communities"].size() >= 3);
+
+    const auto comm_create = server.handle_request(
+        "POST",
+        "/api/communities",
+        R"({"id":"c-test","name":"Test Circle","invite_code":"FND-9999","city":"Chennai","target_pool":75000})"
+    );
+    assert(comm_create.status_code == 201);
+
+    const auto fund_create = server.handle_request(
+        "POST",
+        "/api/funds",
+        R"({"id":"f-test","name":"Solar Test Fund","category":"Savings","target_amount":50000,"current_balance":20000})"
+    );
+    assert(fund_create.status_code == 201);
+
+    const auto fund_alloc = server.handle_request(
+        "POST",
+        "/api/funds/allocate",
+        R"({"id":"f-test","amount":8000})"
+    );
+    assert(fund_alloc.status_code == 200);
+
+    const auto contrib_create = server.handle_request(
+        "POST",
+        "/api/contributions",
+        R"({"id":"ctr-test","member_name":"Meera Nair","community_name":"Test Circle","amount":5000,"date_label":"31-12-2026","payment_reference":"UPI-8899001122","receipt_file":"r.pdf"})"
+    );
+    assert(contrib_create.status_code == 201);
+
+    const auto exp_create = server.handle_request(
+        "POST",
+        "/api/expenses",
+        R"({"id":"exp-test","category":"Venue","amount":4500,"date_label":"31-12-2026","description":"Hall rental","receipt_file":"hall.pdf"})"
+    );
+    assert(exp_create.status_code == 201);
+
+    std::cout << "All Fundora SQLite, REST API, PBKDF2 hashing, RBAC, and validation tests passed.\n";
     return 0;
 }

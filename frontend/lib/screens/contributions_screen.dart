@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/contribution_models.dart';
+import '../services/fundora_api_client.dart';
 import '../theme/fundora_theme.dart';
 import '../utils/currency_formatter.dart';
 import '../widgets/responsive_layout.dart';
@@ -76,6 +77,15 @@ class _ContributionsScreenState extends State<ContributionsScreen> {
     setState(() {
       _records.insert(0, created);
       _statusFilter = null;
+    });
+    FundoraApiClient.instance.postJson('/api/contributions', {
+      'id': created.id,
+      'member_name': created.memberName,
+      'community_name': created.communityName,
+      'amount': created.amount,
+      'date_label': created.dateLabel,
+      'payment_reference': created.paymentReference,
+      'receipt_file': created.receiptFileName,
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

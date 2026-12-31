@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fundora/main.dart';
 import 'package:fundora/services/auth_service.dart';
+import 'package:fundora/services/fundora_api_client.dart';
 import 'package:fundora/services/session_storage.dart';
 import 'package:fundora/theme/fundora_theme.dart';
 import 'package:fundora/utils/currency_formatter.dart';
@@ -969,5 +970,36 @@ void main() {
 
     final adminRes = await service.fetchProtectedFinancialRecords(token: 'admin_tok');
     expect(adminRes.success, isTrue);
+  });
+
+  test('FundoraApiClient connects to C++ REST endpoints for communities, funds, contributions, and expenses', () async {
+    final mockClient = MockClient((request) async {
+      if (request.method == 'GET' && request.url.path == '/api/communities') {
+        return http.Response(
+          '{"status":"ok","communities":[{"id":"c1","name":"Neighborhood Chit"}]}',
+          200,
+        );
+      }
+      if (request.method == 'POST' && request.url.path == '/api/funds') {
+        return http.Response('{"status":"ok","id":"f-new"}', 201);
+      }
+      return http.Response('{"status":"error"}', 404);
+    });
+
+    final api = FundoraApiClient(
+      baseUrl: 'http://127.0.0.1:8080',
+      client: mockClient,
+    );
+
+    final communities = await api.getList('/api/communities', 'communities');
+    expect(communities, isNotNull);
+    expect(communities!.first['name'], 'Neighborhood Chit');
+
+    final createdFund = await api.postJson('/api/funds', {
+      'id': 'f-new',
+      'name': 'Solar Fund',
+      'target_amount': 50000,
+    });
+    expect(createdFund, isTrue);
   });
 }

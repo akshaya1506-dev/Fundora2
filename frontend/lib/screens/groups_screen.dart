@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/community_models.dart';
+import '../services/fundora_api_client.dart';
 import '../theme/fundora_theme.dart';
 import '../utils/currency_formatter.dart';
 import '../widgets/responsive_layout.dart';
@@ -175,6 +176,14 @@ class _GroupsScreenState extends State<GroupsScreen> {
       _communities.insert(0, created);
       _selectedCommunityId = created.id;
       _roleFilter = null;
+    });
+    FundoraApiClient.instance.postJson('/api/communities', {
+      'id': created.id,
+      'name': created.name,
+      'invite_code': created.inviteCode,
+      'description': created.description,
+      'city': created.city,
+      'target_pool': created.targetPool,
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

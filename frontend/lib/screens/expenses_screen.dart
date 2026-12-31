@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/community_models.dart';
 import '../models/expense_models.dart';
+import '../services/fundora_api_client.dart';
 import '../theme/fundora_theme.dart';
 import '../utils/currency_formatter.dart';
 import '../widgets/responsive_layout.dart';
@@ -81,6 +82,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       _expenses.insert(0, created);
       _categoryFilter = null;
       _statusFilter = null;
+    });
+    FundoraApiClient.instance.postJson('/api/expenses', {
+      'id': created.id,
+      'category': created.category.label,
+      'amount': created.amount,
+      'date_label': created.dateLabel,
+      'description': created.description,
+      'receipt_file': created.receiptFileName ?? '',
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
