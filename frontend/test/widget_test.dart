@@ -524,4 +524,41 @@ void main() {
     expect(find.text('Expense Details & Receipt'), findsOneWidget);
     expect(find.text('Replace Receipt'), findsOneWidget);
   });
+
+  testWidgets('Analytics displays utilisation, comparison table, and role-based access', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    // Navigate to Analytics via sidebar
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FundoraSidebar),
+        matching: find.text('Analytics'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Collected Money'), findsOneWidget);
+    expect(find.text('Remaining Balance'), findsOneWidget);
+    expect(find.text('Fund Utilisation'), findsOneWidget);
+    expect(find.text('₹1,76,900'), findsOneWidget);
+    expect(find.text('₹28,400'), findsOneWidget);
+    expect(find.text('₹1,48,500'), findsOneWidget);
+    expect(find.text('16.1%'), findsOneWidget);
+    expect(find.text('Compare Community Financial Records'), findsOneWidget);
+    expect(find.text('Community Comparison Table'), findsOneWidget);
+
+    // Switch viewing role to Member -> comparison restricted
+    await tester.tap(find.text('Administrator'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Member').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Restricted Comparison Records'), findsOneWidget);
+    expect(find.text('Community Comparison Table'), findsNothing);
+  });
 }

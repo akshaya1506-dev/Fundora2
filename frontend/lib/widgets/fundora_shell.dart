@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../screens/analytics_screen.dart';
 import '../screens/contributions_screen.dart';
 import '../screens/expenses_screen.dart';
 import '../screens/funds_screen.dart';
@@ -86,21 +87,7 @@ class _FundoraShellState extends State<FundoraShell> {
       // 4: Expenses
       const ExpensesScreen(),
       // 5: Analytics
-      const ModuleOverviewScreen(
-        title: 'Analytics',
-        subtitle: 'Insights on contribution velocity and group growth.',
-        icon: Icons.analytics_outlined,
-        metrics: [
-          ('Growth Rate', '+12.4%'),
-          ('On-Time Ratio', '98%'),
-          ('Avg Contribution', '₹3,250'),
-        ],
-        items: [
-          ('Monthly Contribution Trend', 'Up 8% vs November', '+₹11,200'),
-          ('Top Performing Circle', 'Neighborhood Chit', '100%'),
-          ('Projected Q1 Pool', 'Based on current cadence', '₹1,84,000'),
-        ],
-      ),
+      const AnalyticsScreen(),
       // 6: Reports
       const ModuleOverviewScreen(
         title: 'Reports',
