@@ -299,6 +299,153 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (isTablet)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Monthly Fund Balance Trend (INR)',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: FundoraColors.royalPurple,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Tap any point to inspect balance and monthly growth.',
+                                style: TextStyle(color: FundoraColors.textMuted, fontSize: 12),
+                              ),
+                              const SizedBox(height: 12),
+                              const FundBalanceLineChart(
+                                points: [
+                                  MonthlyBalancePoint(month: 'Jul', balance: 62000),
+                                  MonthlyBalancePoint(month: 'Aug', balance: 83400),
+                                  MonthlyBalancePoint(month: 'Sep', balance: 104600),
+                                  MonthlyBalancePoint(month: 'Oct', balance: 118800),
+                                  MonthlyBalancePoint(month: 'Nov', balance: 132400),
+                                  MonthlyBalancePoint(month: 'Dec', balance: 148500),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Community Financial Performance',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: FundoraColors.royalPurple,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Tap a community bar to inspect retained savings and utilisation.',
+                                style: TextStyle(color: FundoraColors.textMuted, fontSize: 12),
+                              ),
+                              const SizedBox(height: 12),
+                              CommunityPerformanceChart(
+                                items: [
+                                  for (var i = 0; i < summarySource.length; i++)
+                                    CommunityPerformancePoint(
+                                      name: summarySource[i].name,
+                                      collected: summarySource[i].collected,
+                                      expenses: summarySource[i].expenses,
+                                      color: i % 3 == 0
+                                          ? FundoraColors.royalPurple
+                                          : (i % 3 == 1
+                                              ? FundoraColors.coral
+                                              : FundoraColors.lavender),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Monthly Fund Balance Trend (INR)',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: FundoraColors.royalPurple,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const FundBalanceLineChart(
+                          points: [
+                            MonthlyBalancePoint(month: 'Jul', balance: 62000),
+                            MonthlyBalancePoint(month: 'Aug', balance: 83400),
+                            MonthlyBalancePoint(month: 'Sep', balance: 104600),
+                            MonthlyBalancePoint(month: 'Oct', balance: 118800),
+                            MonthlyBalancePoint(month: 'Nov', balance: 132400),
+                            MonthlyBalancePoint(month: 'Dec', balance: 148500),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Community Financial Performance',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: FundoraColors.royalPurple,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        CommunityPerformanceChart(
+                          items: [
+                            for (var i = 0; i < summarySource.length; i++)
+                              CommunityPerformancePoint(
+                                name: summarySource[i].name,
+                                collected: summarySource[i].collected,
+                                expenses: summarySource[i].expenses,
+                                color: i % 3 == 0
+                                    ? FundoraColors.royalPurple
+                                    : (i % 3 == 1
+                                        ? FundoraColors.coral
+                                        : FundoraColors.lavender),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(18),

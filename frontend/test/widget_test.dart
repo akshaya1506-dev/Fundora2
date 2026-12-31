@@ -526,7 +526,7 @@ void main() {
   });
 
   testWidgets('Analytics displays utilisation, comparison table, and role-based access', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1440, 1100);
+    tester.view.physicalSize = const Size(1440, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -618,5 +618,40 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Interactive charts inspect monthly contributions, expenses, balances, and performance', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    // Dashboard interactive CashFlowBarChart & FundAllocationDonutChart
+    expect(find.text('Tap a month to inspect'), findsOneWidget);
+    await tester.tap(find.text('Reserve Pool'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reserve Pool'), findsWidgets);
+
+    // Navigate to Analytics for FundBalanceLineChart and CommunityPerformanceChart
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FundoraSidebar),
+        matching: find.text('Analytics'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Monthly Fund Balance Trend (INR)'), findsOneWidget);
+    expect(find.text('Dec Balance: ₹1,48,500'), findsOneWidget);
+    expect(find.text('Community Financial Performance'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Festival Savings Circle').last);
+    await tester.tap(find.text('Festival Savings Circle').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Collected: ₹38,500'), findsOneWidget);
+    expect(find.text('Remaining: ₹32,500'), findsOneWidget);
   });
 }
