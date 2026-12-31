@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:fundora/main.dart';
 import 'package:fundora/theme/fundora_theme.dart';
+import 'package:fundora/widgets/fundora_sidebar.dart';
 
 void main() {
-  testWidgets('FundoraApp applies brand palette and renders mobile NavigationBar', (WidgetTester tester) async {
+  testWidgets('FundoraApp applies brand palette and renders mobile NavigationBar + drawer', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -19,33 +20,61 @@ void main() {
     expect(materialApp.theme?.scaffoldBackgroundColor, FundoraColors.warmIvory);
 
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byType(FundoraSidebar), findsNothing);
     expect(find.text('Mobile'), findsOneWidget);
-    expect(find.text('Total Pooled Savings'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FundoraSidebar), findsOneWidget);
   });
 
-  testWidgets('FundoraApp renders NavigationRail on tablet width', (WidgetTester tester) async {
+  testWidgets('FundoraApp renders compact FundoraSidebar on tablet width', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(820, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(const FundoraApp());
 
-    expect(find.byType(NavigationRail), findsOneWidget);
+    final sidebar = tester.widget<FundoraSidebar>(find.byType(FundoraSidebar));
+    expect(sidebar.collapsed, isTrue);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('Tablet'), findsOneWidget);
   });
 
-  testWidgets('FundoraApp renders extended NavigationRail on desktop width', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1280, 900);
+  testWidgets('FundoraApp renders expanded left sidebar with all items and working navigation', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 960);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(const FundoraApp());
 
-    final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
-    expect(rail.extended, isTrue);
+    final sidebar = tester.widget<FundoraSidebar>(find.byType(FundoraSidebar));
+    expect(sidebar.collapsed, isFalse);
     expect(find.text('Desktop'), findsOneWidget);
+
+    for (final label in [
+      'Dashboard',
+      'Community',
+      'Funds',
+      'Contributions',
+      'Expenses',
+      'Analytics',
+      'Reports',
+      'Notifications',
+      'Settings',
+      'Profile',
+      'Layouts',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+
+    await tester.tap(find.text('Analytics'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fundora · Analytics'), findsOneWidget);
+
+    await tester.tap(find.text('Layouts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fundora · Layouts'), findsOneWidget);
   });
 
   testWidgets('IphonePreviewFrame renders realistic preview toolbar and switches modes', (WidgetTester tester) async {
@@ -64,6 +93,6 @@ void main() {
 
     await tester.tap(find.text('Desktop'));
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(FundoraSidebar), findsOneWidget);
   });
 }
