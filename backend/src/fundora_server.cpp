@@ -250,7 +250,7 @@ ApiResponse FundoraServer::handle_request(
         return {204, "text/plain", ""};
     }
 
-    if (method == "GET" && path == "/api/health") {
+    if (method == "GET" && (path == "/api/health" || path == "/health")) {
         Json::Value payload;
         payload["status"] = "ok";
         payload["service"] = "fundora-backend";

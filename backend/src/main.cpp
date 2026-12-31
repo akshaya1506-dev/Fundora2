@@ -54,7 +54,8 @@ int run_http_loop(const fundora::FundoraServer& server) {
         return 1;
     }
 
-    std::cout << "Listening on http://" << server.config().host << ":" << server.config().port << '\n';
+    std::cout << "Listening on http://" << server.config().host << ":" << server.config().port
+              << " (local: http://127.0.0.1:" << server.config().port << ")\n";
 
     while (true) {
         auto client_fd = accept(listen_fd, nullptr, nullptr);
