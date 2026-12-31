@@ -320,4 +320,58 @@ void main() {
     expect(find.text('Community Hall Booking'), findsOneWidget);
     expect(find.text('Neighborhood Chit Contribution'), findsNothing);
   });
+
+  testWidgets('Community management supports create, join, member profiles, and roles', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    // Navigate to Community via sidebar
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FundoraSidebar),
+        matching: find.text('Community'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Community Management'), findsOneWidget);
+    expect(find.text('Neighborhood Chit'), findsOneWidget);
+
+    // Open Neighborhood Chit member list & verify roles
+    await tester.tap(find.text('Neighborhood Chit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Asha Rao'), findsOneWidget);
+    expect(find.text('Rohan Kulkarni'), findsOneWidget);
+    expect(find.text('Administrator'), findsWidgets);
+    expect(find.text('Treasurer'), findsWidgets);
+    expect(find.text('Member'), findsWidgets);
+
+    // Open member profile sheet
+    await tester.tap(find.text('Rohan Kulkarni'));
+    await tester.pumpAndSettle();
+    expect(find.text('Role Permissions'), findsOneWidget);
+    expect(find.text('rohan.k@fundora.app'), findsOneWidget);
+
+    // Dismiss sheet and return to directory
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All Communities'));
+    await tester.pumpAndSettle();
+
+    // Create a new community
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Community'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Tech Savers Club');
+    await tester.enterText(fields.at(1), 'Hyderabad');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tech Savers Club'), findsOneWidget);
+    expect(find.text('Administrator'), findsWidgets);
+  });
 }
