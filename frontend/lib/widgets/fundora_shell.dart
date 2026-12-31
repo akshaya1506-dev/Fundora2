@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../screens/funds_screen.dart';
 import '../screens/goals_screen.dart';
 import '../screens/groups_screen.dart';
 import '../screens/home_screen.dart';
@@ -78,21 +79,7 @@ class _FundoraShellState extends State<FundoraShell> {
       // 1: Community
       const GroupsScreen(),
       // 2: Funds
-      const ModuleOverviewScreen(
-        title: 'Funds',
-        subtitle: 'Manage shared pools, reserve balances, and payout queues.',
-        icon: Icons.account_balance_wallet_outlined,
-        metrics: [
-          ('Total Pool', '₹1,48,500'),
-          ('Available', '₹92,300'),
-          ('Reserved', '₹56,200'),
-        ],
-        items: [
-          ('Neighborhood Chit Pool', 'Active · 12 members', '₹96,000'),
-          ('Emergency Reserve Fund', 'Locked · 6 members', '₹32,500'),
-          ('Festival Savings Pool', 'Open · 8 members', '₹20,000'),
-        ],
-      ),
+      const FundsScreen(),
       // 3: Contributions
       const GoalsScreen(),
       // 4: Expenses

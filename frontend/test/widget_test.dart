@@ -374,4 +374,54 @@ void main() {
     expect(find.text('Tech Savers Club'), findsOneWidget);
     expect(find.text('Administrator'), findsWidgets);
   });
+
+  testWidgets('Fund management supports creation, balance, allocation, and transaction history', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    // Navigate to Funds via sidebar
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FundoraSidebar),
+        matching: find.text('Funds'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fund Management'), findsOneWidget);
+    expect(find.text('Pool Allocation Overview'), findsOneWidget);
+    expect(find.text('Neighborhood Chit Pool'), findsWidgets);
+
+    // Create a new fund
+    await tester.tap(find.widgetWithText(FilledButton, 'Create Fund'));
+    await tester.pumpAndSettle();
+    final createFields = find.byType(TextFormField);
+    await tester.enterText(createFields.at(0), 'Solar Roof Reserve');
+    await tester.enterText(createFields.at(1), '80000');
+    await tester.enterText(createFields.at(2), '20000');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.pumpAndSettle();
+
+    // Detail view opens automatically with opening deposit transaction
+    expect(find.text('Solar Roof Reserve'), findsOneWidget);
+    expect(find.text('Opening Balance Deposit'), findsOneWidget);
+    expect(find.text('₹20,000'), findsWidgets);
+
+    // Allocate funds from the new fund
+    await tester.tap(find.widgetWithText(FilledButton, 'Allocate Funds'));
+    await tester.pumpAndSettle();
+    final allocFields = find.byType(TextFormField);
+    await tester.enterText(allocFields.at(0), 'Inverter Deposit');
+    await tester.enterText(allocFields.at(1), '8000');
+    await tester.tap(find.widgetWithText(FilledButton, 'Allocate'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Inverter Deposit'), findsOneWidget);
+    expect(find.text('₹8,000'), findsWidgets);
+    expect(find.text('40% of current balance allocated'), findsOneWidget);
+  });
 }
