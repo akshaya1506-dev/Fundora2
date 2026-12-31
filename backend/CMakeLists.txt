@@ -64,3 +64,11 @@ add_executable(fundora_backend_tests
 target_link_libraries(fundora_backend_tests PRIVATE fundora_core)
 
 add_test(NAME fundora_backend_tests COMMAND fundora_backend_tests)
+
+add_executable(fundora_security_tests
+    tests/test_security.cpp
+)
+
+target_link_libraries(fundora_security_tests PRIVATE fundora_core)
+
+add_test(NAME fundora_security_tests COMMAND fundora_security_tests)
