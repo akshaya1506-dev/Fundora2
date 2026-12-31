@@ -86,6 +86,12 @@ const List<FundoraNavItem> kFundoraNavItems = [
     icon: Icons.view_quilt_outlined,
     selectedIcon: Icons.view_quilt,
   ),
+  FundoraNavItem(
+    label: 'Activity History',
+    section: 'SYSTEM',
+    icon: Icons.history_outlined,
+    selectedIcon: Icons.history,
+  ),
 ];
 
 class FundoraSidebar extends StatelessWidget {

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../screens/activity_history_screen.dart';
 import '../screens/analytics_screen.dart';
 import '../screens/contributions_screen.dart';
 import '../screens/expenses_screen.dart';
@@ -133,6 +134,8 @@ class _FundoraShellState extends State<FundoraShell> {
           ('Desktop Layout', 'Full left sidebar + 3-col grids', 'Active'),
         ],
       ),
+      // 11: Activity History
+      const ActivityHistoryScreen(),
     ];
   }
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/activity_models.dart';
 import '../models/community_models.dart';
 import '../theme/fundora_theme.dart';
 import '../widgets/responsive_layout.dart';
@@ -142,6 +143,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _city = result.city;
       _communityRole = result.role;
     });
+    ActivityLogService.instance.record(
+      category: ActivityCategory.accountChange,
+      actionTitle: 'Updated Profile Details',
+      details: 'Updated contact & community info (${result.communityName})',
+      actorName: result.name,
+      actorRole: result.role.label,
+      actorEmail: result.email,
+      actorPhone: result.phone,
+    );
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Profile details saved'),
@@ -157,6 +167,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (changed != true || !mounted) return;
     setState(() => _lastPasswordUpdated = 'Updated just now');
+    ActivityLogService.instance.record(
+      category: ActivityCategory.accountChange,
+      actionTitle: 'Changed Account Password',
+      details: 'Password updated from Profile & Security settings',
+      actorName: _name,
+      actorRole: _communityRole.label,
+      actorEmail: _email,
+      actorPhone: _phone,
+    );
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Password updated successfully'),

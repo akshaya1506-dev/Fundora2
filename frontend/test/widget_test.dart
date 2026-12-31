@@ -856,4 +856,43 @@ void main() {
     await tester.tap(find.text('Show Email in Directory'));
     await tester.pumpAndSettle();
   });
+
+  testWidgets('Activity history records fund creation, contributions, expenses, approvals, and account changes with timestamps and user details', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    // Navigate to Activity History via sidebar
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FundoraSidebar),
+        matching: find.text('Activity History'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Activity History'), findsWidgets);
+    expect(find.text('Created Fund: Neighborhood Chit Pool'), findsOneWidget);
+    expect(find.text('Recorded Contribution via UPI'), findsOneWidget);
+    expect(find.text('Submitted Expense: Medical Aid Payout'), findsOneWidget);
+    expect(find.text('Approved Expense: Community Hall Booking'), findsOneWidget);
+    expect(find.text('Updated Account Password & Privacy'), findsOneWidget);
+
+    // Filter by Approvals
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Approvals'));
+    await tester.pumpAndSettle();
+    expect(find.text('Approved Expense: Community Hall Booking'), findsOneWidget);
+    expect(find.text('Created Fund: Neighborhood Chit Pool'), findsNothing);
+
+    // Open audit detail sheet for user details & timestamp
+    await tester.tap(find.text('Approved Expense: Community Hall Booking'));
+    await tester.pumpAndSettle();
+    expect(find.text('User Details'), findsOneWidget);
+    expect(find.text('rohan.k@fundora.app'), findsOneWidget);
+    expect(find.text('+91 98450 11223'), findsOneWidget);
+    expect(find.text('30 Dec 2026 · 16:05 IST'), findsOneWidget);
+  });
 }
