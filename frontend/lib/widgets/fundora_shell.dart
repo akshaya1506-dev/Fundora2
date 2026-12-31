@@ -4,6 +4,7 @@ import '../screens/analytics_screen.dart';
 import '../screens/contributions_screen.dart';
 import '../screens/expenses_screen.dart';
 import '../screens/funds_screen.dart';
+import '../screens/global_search_screen.dart';
 import '../screens/groups_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/module_overview_screen.dart';
@@ -183,6 +184,19 @@ class _FundoraShellState extends State<FundoraShell> {
               style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.3),
             ),
             actions: [
+              IconButton(
+                tooltip: 'Global search',
+                icon: const Icon(Icons.search),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => GlobalSearchScreen(
+                        onNavigateToSection: _selectIndex,
+                      ),
+                    ),
+                  );
+                },
+              ),
               if (widget.onLogout != null)
                 IconButton(
                   tooltip: 'Log out',

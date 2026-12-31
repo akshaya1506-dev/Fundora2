@@ -747,4 +747,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No notifications match this filter.'), findsOneWidget);
   });
+
+  testWidgets('Global search filters communities, members, funds, contributions, and expenses by date, amount, and category', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    // Open Global Search from AppBar
+    await tester.tap(find.byTooltip('Global search'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Global Search & Filters'), findsOneWidget);
+    expect(find.text('Results (15)'), findsOneWidget);
+
+    // Filter by Expenses scope
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Expenses'));
+    await tester.pumpAndSettle();
+    expect(find.text('Results (3)'), findsOneWidget);
+
+    // Filter by Category: Venue
+    await tester.tap(find.text('All Categories'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Venue').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Results (1)'), findsOneWidget);
+    expect(find.text('Community Hall Booking for annual meetup'), findsOneWidget);
+
+    // Filter by Amount Range: Under ₹5,000 -> 0 results for Venue (₹8,500)
+    await tester.tap(find.text('All Amounts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Under ₹5,000').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Results (0)'), findsOneWidget);
+
+    // Reset filters -> back to 15 results
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(find.text('Results (15)'), findsOneWidget);
+
+    // Search by keyword and tap result to navigate to Expenses
+    await tester.enterText(
+      find.byType(TextField).first,
+      'Community Hall Booking',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Results (1)'), findsOneWidget);
+    await tester.tap(find.text('Community Hall Booking for annual meetup'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fundora · Expenses'), findsOneWidget);
+  });
 }
