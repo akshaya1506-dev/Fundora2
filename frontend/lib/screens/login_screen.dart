@@ -341,13 +341,40 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          'Connected to C++ backend (${_authService.baseUrl})',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: FundoraColors.textMuted,
-                            fontSize: 11.5,
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'Backend: ${_authService.baseUrl}',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: FundoraColors.textMuted,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            TextButton(
+                              onPressed: () async {
+                                final health = await _authService.checkHealth();
+                                if (!mounted) return;
+                                setState(() {
+                                  _statusMessage = health.message;
+                                  _statusIsError = !health.success;
+                                });
+                              },
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text(
+                                'Test Connection',
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

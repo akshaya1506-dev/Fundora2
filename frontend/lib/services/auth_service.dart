@@ -1,8 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../config/api_config.dart';
 import 'session_storage.dart';
 
 class AuthResult {
@@ -24,7 +25,7 @@ class AuthService {
     String? baseUrl,
     http.Client? client,
     SessionStorage? sessionStorage,
-  })  : baseUrl = baseUrl ?? _defaultBaseUrl(),
+  })  : baseUrl = baseUrl ?? ApiConfig.baseUrl,
         _client = client ?? http.Client(),
         sessionStorage = sessionStorage ?? SessionStorage();
 
@@ -32,17 +33,44 @@ class AuthService {
   final http.Client _client;
   final SessionStorage sessionStorage;
 
-  static String _defaultBaseUrl() {
-    if (kIsWeb) return 'http://127.0.0.1:8080';
-    return 'http://10.0.2.2:8080';
-  }
-
   Future<SessionData?> restoreSession() {
     return sessionStorage.loadValidSession();
   }
 
   Future<void> logout() {
     return sessionStorage.clearSession();
+  }
+
+  String _connectionError(Object error) {
+    if (error is TimeoutException) {
+      return 'Connection to C++ backend ($baseUrl) timed out. Ensure your phone and laptop are on the same Wi-Fi and Windows Firewall allows port ${ApiConfig.port}.';
+    }
+    return 'Cannot reach C++ backend at $baseUrl. Start fundora_server.exe --serve --host 0.0.0.0 --port ${ApiConfig.port} and verify Wi-Fi/firewall.';
+  }
+
+  Future<AuthResult> checkHealth() async {
+    try {
+      final response = await _client
+          .get(Uri.parse('$baseUrl/api/health'))
+          .timeout(const Duration(seconds: 4));
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 && data['status'] == 'ok') {
+        final dbConnected = data['database_connected'] == true;
+        return AuthResult(
+          success: true,
+          message: dbConnected
+              ? 'Connected to C++ backend ($baseUrl) · SQLite ready'
+              : 'Connected to C++ backend ($baseUrl)',
+        );
+      }
+      return AuthResult(
+        success: false,
+        message: 'Backend health check returned HTTP ${response.statusCode}.',
+      );
+    } catch (e) {
+      return AuthResult(success: false, message: _connectionError(e));
+    }
   }
 
   Future<AuthResult> login({
@@ -93,11 +121,8 @@ class AuthService {
         success: false,
         message: (data['message'] as String?) ?? 'Invalid credentials',
       );
-    } catch (_) {
-      return const AuthResult(
-        success: false,
-        message: 'Unable to reach C++ backend server. Start fundora_server and try again.',
-      );
+    } catch (e) {
+      return AuthResult(success: false, message: _connectionError(e));
     }
   }
 
@@ -157,11 +182,8 @@ class AuthService {
         success: false,
         message: (data['message'] as String?) ?? 'Unable to register account',
       );
-    } catch (_) {
-      return const AuthResult(
-        success: false,
-        message: 'Unable to reach C++ backend server. Start fundora_server and try again.',
-      );
+    } catch (e) {
+      return AuthResult(success: false, message: _connectionError(e));
     }
   }
 
@@ -187,11 +209,8 @@ class AuthService {
         success: false,
         message: (data['message'] as String?) ?? 'Unable to send reset request',
       );
-    } catch (_) {
-      return const AuthResult(
-        success: false,
-        message: 'Unable to reach C++ backend server.',
-      );
+    } catch (e) {
+      return AuthResult(success: false, message: _connectionError(e));
     }
   }
 
@@ -221,11 +240,8 @@ class AuthService {
         success: false,
         message: (data['message'] as String?) ?? 'Access denied',
       );
-    } catch (_) {
-      return const AuthResult(
-        success: false,
-        message: 'Unable to reach C++ backend server.',
-      );
+    } catch (e) {
+      return AuthResult(success: false, message: _connectionError(e));
     }
   }
 }

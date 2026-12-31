@@ -5,12 +5,14 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../config/api_config.dart';
+
 /// Unified REST API client for the Fundora C++ backend with local SQLite cache.
 class FundoraApiClient {
   FundoraApiClient({
     String? baseUrl,
     http.Client? client,
-  })  : baseUrl = baseUrl ?? _defaultBaseUrl(),
+  })  : baseUrl = baseUrl ?? ApiConfig.baseUrl,
         _client = client ?? http.Client();
 
   static final FundoraApiClient instance = FundoraApiClient();
@@ -18,11 +20,6 @@ class FundoraApiClient {
   final String baseUrl;
   final http.Client _client;
   Database? _localDb;
-
-  static String _defaultBaseUrl() {
-    if (kIsWeb) return 'http://127.0.0.1:8080';
-    return 'http://10.0.2.2:8080';
-  }
 
   /// Initializes local SQLite database on mobile/desktop platforms.
   Future<Database?> getLocalDb() async {
