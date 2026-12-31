@@ -1,1 +1,7 @@
 .DS_Store
+build/
+database/*.db
+android/local.properties
+frontend/build/
+frontend/.dart_tool/
+frontend/android/local.properties
