@@ -179,6 +179,20 @@ int main() {
     );
     assert(contrib_create.status_code == 201);
 
+    const auto contrib_status = server.handle_request(
+        "POST",
+        "/api/contributions/status",
+        R"({"id":"ctr-test","status":"verified"})"
+    );
+    assert(contrib_status.status_code == 200);
+
+    const auto comm_join = server.handle_request(
+        "POST",
+        "/api/communities/join",
+        R"({"invite_code":"FND-9999"})"
+    );
+    assert(comm_join.status_code == 200);
+
     const auto exp_create = server.handle_request(
         "POST",
         "/api/expenses",

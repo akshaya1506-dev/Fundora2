@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/community_models.dart';
 import '../models/expense_models.dart';
 import '../services/fundora_api_client.dart';
+import '../services/session_storage.dart';
 import '../theme/fundora_theme.dart';
 import '../utils/currency_formatter.dart';
 import '../widgets/responsive_layout.dart';
@@ -109,11 +110,11 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     });
   }
 
-  void _applyDecision(
+  Future<void> _applyDecision(
     String expenseId,
     ExpenseApprovalStatus status,
     String reason,
-  ) {
+  ) async {
     final idx = _expenses.indexWhere((e) => e.id == expenseId);
     if (idx < 0) return;
     setState(() {
@@ -123,6 +124,16 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         approvedBy: _viewingRole.label,
       );
     });
+    final session = await SessionStorage().loadValidSession();
+    await FundoraApiClient.instance.postJson(
+      '/api/expenses/decision',
+      {
+        'id': expenseId,
+        'decision': status.name,
+        'reason': reason,
+      },
+      bearerToken: session?.token,
+    );
   }
 
   Future<String?> _promptReviewReason(

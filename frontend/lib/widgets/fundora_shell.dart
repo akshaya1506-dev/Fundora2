@@ -9,7 +9,7 @@ import '../screens/funds_screen.dart';
 import '../screens/global_search_screen.dart';
 import '../screens/groups_screen.dart';
 import '../screens/home_screen.dart';
-import '../screens/module_overview_screen.dart';
+import '../screens/layouts_screen.dart';
 import '../screens/notifications_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/reports_screen.dart';
@@ -85,7 +85,10 @@ class _FundoraShellState extends State<FundoraShell> {
   List<Widget> _buildScreens() {
     return [
       // 0: Dashboard
-      HomeScreen(onQuickContribute: () => _selectIndex(3)),
+      HomeScreen(
+        onQuickContribute: () => _selectIndex(3),
+        onDownloadReport: () => _selectIndex(6),
+      ),
       // 1: Community
       const GroupsScreen(),
       // 2: Funds
@@ -111,21 +114,7 @@ class _FundoraShellState extends State<FundoraShell> {
       // 9: Profile
       ProfileScreen(onLogout: widget.onLogout == null ? null : _confirmAndLogout),
       // 10: Layouts
-      const ModuleOverviewScreen(
-        title: 'Layouts',
-        subtitle: 'Adaptive breakpoints across Mobile, Tablet, and Desktop.',
-        icon: Icons.view_quilt_outlined,
-        metrics: [
-          ('Mobile', '< 600 px'),
-          ('Tablet', '600–1023 px'),
-          ('Desktop', '≥ 1024 px'),
-        ],
-        items: [
-          ('Mobile Layout', 'Bottom navigation + slide-out drawer', 'Active'),
-          ('Tablet Layout', 'Compact collapsible left sidebar + 2-col grids', 'Active'),
-          ('Desktop Layout', 'Full left sidebar + 3-col grids', 'Active'),
-        ],
-      ),
+      const LayoutsScreen(),
       // 11: Activity History
       const ActivityHistoryScreen(),
     ];
@@ -277,7 +266,7 @@ class _FundoraShellState extends State<FundoraShell> {
                     NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Dashboard'),
                     NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Community'),
                     NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Funds'),
-                    NavigationDestination(icon: Icon(Icons.savings_outlined), selectedIcon: Icon(Icons.savings), label: 'Goals'),
+                    NavigationDestination(icon: Icon(Icons.savings_outlined), selectedIcon: Icon(Icons.savings), label: 'Contributions'),
                   ],
                 )
               : null,

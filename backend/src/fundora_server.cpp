@@ -520,6 +520,30 @@ ApiResponse FundoraServer::handle_request(
         return {201, "application/json", serialize_json(payload)};
     }
 
+    if (method == "POST" && path == "/api/communities/join") {
+        Json::Value req;
+        std::string parse_err;
+        if (!parse_json_body(body, req, parse_err)) {
+            return json_error(400, "Invalid JSON payload");
+        }
+        const std::string invite_code = req.get("invite_code", "").asString();
+        if (invite_code.size() < 4) {
+            return json_error(400, "Invalid invite code");
+        }
+        const char* sql =
+            "UPDATE communities SET member_count = member_count + 1 WHERE UPPER(invite_code) = UPPER(?);";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(stmt, 1, invite_code.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_step(stmt);
+            sqlite3_finalize(stmt);
+        }
+        Json::Value payload;
+        payload["status"] = "ok";
+        payload["invite_code"] = invite_code;
+        return {200, "application/json", serialize_json(payload)};
+    }
+
     if (method == "GET" && path == "/api/funds") {
         Json::Value items(Json::arrayValue);
         const char* sql =
@@ -680,6 +704,32 @@ ApiResponse FundoraServer::handle_request(
         payload["status"] = "ok";
         payload["id"] = id;
         return {201, "application/json", serialize_json(payload)};
+    }
+
+    if (method == "POST" && path == "/api/contributions/status") {
+        Json::Value req;
+        std::string parse_err;
+        if (!parse_json_body(body, req, parse_err)) {
+            return json_error(400, "Invalid JSON payload");
+        }
+        const std::string id = req.get("id", "").asString();
+        const std::string status = req.get("status", "").asString();
+        if (id.empty() || (status != "verified" && status != "pending" && status != "rejected")) {
+            return json_error(400, "Invalid contribution status");
+        }
+        const char* sql = "UPDATE contributions SET status = ? WHERE id = ?;";
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(stmt, 1, status.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(stmt, 2, id.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_step(stmt);
+            sqlite3_finalize(stmt);
+        }
+        Json::Value payload;
+        payload["status"] = "ok";
+        payload["id"] = id;
+        payload["verification_status"] = status;
+        return {200, "application/json", serialize_json(payload)};
     }
 
     if (method == "GET" && path == "/api/expenses") {

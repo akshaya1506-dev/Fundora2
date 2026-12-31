@@ -24,9 +24,14 @@ class _ActivityEntry {
 }
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.onQuickContribute});
+  const HomeScreen({
+    super.key,
+    this.onQuickContribute,
+    this.onDownloadReport,
+  });
 
   final VoidCallback? onQuickContribute;
+  final VoidCallback? onDownloadReport;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -134,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
               totalFunds: _totalFunds,
               availableBalance: _availableBalance,
               onQuickContribute: widget.onQuickContribute,
+              onDownloadReport: widget.onDownloadReport,
             ),
             const SizedBox(height: 16),
             Wrap(
@@ -227,11 +233,13 @@ class _HeroSummaryCard extends StatelessWidget {
     required this.totalFunds,
     required this.availableBalance,
     this.onQuickContribute,
+    this.onDownloadReport,
   });
 
   final double totalFunds;
   final double availableBalance;
   final VoidCallback? onQuickContribute;
+  final VoidCallback? onDownloadReport;
 
   @override
   Widget build(BuildContext context) {
@@ -304,12 +312,12 @@ class _HeroSummaryCard extends StatelessWidget {
             runSpacing: 10,
             children: [
               FilledButton.icon(
-                onPressed: onQuickContribute ?? () {},
+                onPressed: onQuickContribute,
                 icon: const Icon(Icons.add_circle_outline, size: 18),
                 label: const Text('New Contribution'),
               ),
               OutlinedButton.icon(
-                onPressed: () {},
+                onPressed: onDownloadReport,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: FundoraColors.warmIvory,
                   side: const BorderSide(color: FundoraColors.lavender),

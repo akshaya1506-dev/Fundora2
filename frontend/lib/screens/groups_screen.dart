@@ -201,6 +201,10 @@ class _GroupsScreenState extends State<GroupsScreen> {
 
     if (code == null || !mounted) return;
 
+    FundoraApiClient.instance.postJson('/api/communities/join', {
+      'invite_code': code,
+    });
+
     final existingIdx = _communities.indexWhere(
       (c) => c.inviteCode.toUpperCase() == code,
     );

@@ -101,6 +101,10 @@ class _ContributionsScreenState extends State<ContributionsScreen> {
     setState(() {
       _records[idx] = _records[idx].copyWith(status: status);
     });
+    FundoraApiClient.instance.postJson('/api/contributions/status', {
+      'id': id,
+      'status': status.name,
+    });
   }
 
   Future<void> _showReceiptSheet(ContributionRecord record) async {
