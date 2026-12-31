@@ -96,6 +96,7 @@ class FundoraSidebar extends StatelessWidget {
     this.collapsed = false,
     this.onToggleCollapse,
     this.onLogout,
+    this.unreadNotificationsCount,
   });
 
   final int selectedIndex;
@@ -103,6 +104,7 @@ class FundoraSidebar extends StatelessWidget {
   final bool collapsed;
   final VoidCallback? onToggleCollapse;
   final VoidCallback? onLogout;
+  final int? unreadNotificationsCount;
 
   @override
   Widget build(BuildContext context) {
@@ -201,9 +203,14 @@ class FundoraSidebar extends StatelessWidget {
         lastSection = item.section;
       }
 
+      final effectiveBadge = item.label == 'Notifications' && unreadNotificationsCount != null
+          ? (unreadNotificationsCount! > 0 ? unreadNotificationsCount : null)
+          : item.badgeCount;
+
       widgets.add(
         _SidebarTile(
           item: item,
+          badgeOverride: effectiveBadge,
           selected: i == selectedIndex,
           collapsed: collapsed,
           onTap: () => onSelect(i),
@@ -326,12 +333,14 @@ class _SidebarTile extends StatelessWidget {
     required this.selected,
     required this.collapsed,
     required this.onTap,
+    this.badgeOverride,
   });
 
   final FundoraNavItem item;
   final bool selected;
   final bool collapsed;
   final VoidCallback onTap;
+  final int? badgeOverride;
 
   @override
   Widget build(BuildContext context) {
@@ -381,7 +390,7 @@ class _SidebarTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (item.badgeCount != null)
+                if (badgeOverride != null)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
@@ -389,7 +398,7 @@ class _SidebarTile extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      '${item.badgeCount}',
+                      '$badgeOverride',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10.5,

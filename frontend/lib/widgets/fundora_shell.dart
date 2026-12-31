@@ -7,6 +7,7 @@ import '../screens/funds_screen.dart';
 import '../screens/groups_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/module_overview_screen.dart';
+import '../screens/notifications_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/reports_screen.dart';
 import '../theme/fundora_theme.dart';
@@ -26,6 +27,7 @@ class _FundoraShellState extends State<FundoraShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _selectedIndex = 0;
   bool _sidebarCollapsed = false;
+  int _unreadNotificationsCount = 3;
 
   Future<void> _confirmAndLogout() async {
     final callback = widget.onLogout;
@@ -92,20 +94,9 @@ class _FundoraShellState extends State<FundoraShell> {
       // 6: Reports
       const ReportsScreen(),
       // 7: Notifications
-      const ModuleOverviewScreen(
-        title: 'Notifications',
-        subtitle: 'Stay updated on payouts, approvals, and reminders.',
-        icon: Icons.notifications_outlined,
-        metrics: [
-          ('Unread', '3'),
-          ('Reminders', '2'),
-          ('Approvals', '1'),
-        ],
-        items: [
-          ('Contribution Due Tomorrow', 'Neighborhood Chit cycle #12', '₹5,000'),
-          ('Payout Scheduled', 'Festival Circle · 14 Jan', 'Approved'),
-          ('New Member Joined', 'College Alumni Fund', 'Info'),
-        ],
+      NotificationsScreen(
+        onUnreadCountChanged: (count) =>
+            setState(() => _unreadNotificationsCount = count),
       ),
       // 8: Settings
       const ModuleOverviewScreen(
@@ -167,6 +158,7 @@ class _FundoraShellState extends State<FundoraShell> {
                     selectedIndex: _selectedIndex,
                     onSelect: (index) => _selectIndex(index, closeDrawer: true),
                     onLogout: widget.onLogout == null ? null : _confirmAndLogout,
+                    unreadNotificationsCount: _unreadNotificationsCount,
                   ),
                 )
               : null,
@@ -229,6 +221,7 @@ class _FundoraShellState extends State<FundoraShell> {
                       ? null
                       : () => setState(() => _sidebarCollapsed = !_sidebarCollapsed),
                   onLogout: widget.onLogout == null ? null : _confirmAndLogout,
+                  unreadNotificationsCount: _unreadNotificationsCount,
                 ),
               Expanded(
                 child: IndexedStack(

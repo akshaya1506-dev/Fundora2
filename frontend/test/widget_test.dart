@@ -712,4 +712,39 @@ void main() {
     expect(find.text('PDF Report Generated'), findsOneWidget);
     expect(find.text('Download PDF'), findsOneWidget);
   });
+
+  testWidgets('Notifications display contributions, expenses, approvals, rejections, and announcements with read/unread status', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    // Navigate to Notifications via sidebar
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FundoraSidebar),
+        matching: find.text('Notifications'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('New Contribution Recorded'), findsOneWidget);
+    expect(find.text('New Expense Request Submitted'), findsOneWidget);
+    expect(find.text('Expense Request Approved'), findsOneWidget);
+    expect(find.text('Expense Request Rejected'), findsOneWidget);
+    expect(find.text('Community Announcement: Annual Meetup'), findsOneWidget);
+
+    // Filter Unread Only -> hides read announcement
+    await tester.tap(find.widgetWithText(FilterChip, 'Unread Only'));
+    await tester.pumpAndSettle();
+    expect(find.text('Community Announcement: Annual Meetup'), findsNothing);
+    expect(find.text('New Contribution Recorded'), findsOneWidget);
+
+    // Mark all as read -> unread filter list becomes empty
+    await tester.tap(find.widgetWithText(FilledButton, 'Mark all as read'));
+    await tester.pumpAndSettle();
+    expect(find.text('No notifications match this filter.'), findsOneWidget);
+  });
 }
