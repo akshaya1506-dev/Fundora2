@@ -800,4 +800,60 @@ void main() {
 
     expect(find.text('Fundora · Expenses'), findsOneWidget);
   });
+
+  testWidgets('User profile supports photo picker, editing details, community info, password, and privacy options', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    // Navigate to Profile via sidebar
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FundoraSidebar),
+        matching: find.text('Profile'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Asha Rao'), findsOneWidget);
+    expect(find.text('asha.rao@fundora.app'), findsOneWidget);
+    expect(find.text('+91 98765 43210'), findsOneWidget);
+    expect(find.text('Community Details'), findsOneWidget);
+    expect(find.text('Password & Security'), findsOneWidget);
+    expect(find.text('Privacy Options'), findsOneWidget);
+
+    // Change photo style
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Change Photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Coral'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile photo updated (Coral)'), findsOneWidget);
+
+    // Edit profile name
+    await tester.tap(find.widgetWithText(FilledButton, 'Edit Profile'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Asha Devi');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Asha Devi'), findsOneWidget);
+
+    // Change password
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Change Password'));
+    await tester.pumpAndSettle();
+    final pwFields = find.byType(TextFormField);
+    await tester.enterText(pwFields.at(0), 'oldpass123');
+    await tester.enterText(pwFields.at(1), 'newpass123');
+    await tester.enterText(pwFields.at(2), 'newpass123');
+    await tester.tap(find.widgetWithText(FilledButton, 'Update'));
+    await tester.pumpAndSettle();
+    expect(find.text('Updated just now'), findsOneWidget);
+
+    // Toggle privacy option
+    await tester.ensureVisible(find.text('Show Email in Directory'));
+    await tester.tap(find.text('Show Email in Directory'));
+    await tester.pumpAndSettle();
+  });
 }
