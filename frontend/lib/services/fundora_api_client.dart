@@ -76,8 +76,11 @@ class FundoraApiClient {
   ) async {
     try {
       final response = await _client
-          .get(Uri.parse('$baseUrl$path'))
-          .timeout(const Duration(seconds: 3));
+          .get(
+            Uri.parse('$baseUrl$path'),
+            headers: const {'Connection': 'close'},
+          )
+          .timeout(const Duration(seconds: 6));
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         await _cachePayload(path, data);
@@ -100,6 +103,7 @@ class FundoraApiClient {
     try {
       final headers = <String, String>{
         'Content-Type': 'application/json',
+        'Connection': 'close',
         if (bearerToken != null && bearerToken.isNotEmpty)
           'Authorization': 'Bearer $bearerToken',
       };
@@ -109,7 +113,7 @@ class FundoraApiClient {
             headers: headers,
             body: jsonEncode(body),
           )
-          .timeout(const Duration(seconds: 3));
+          .timeout(const Duration(seconds: 6));
       return response.statusCode >= 200 && response.statusCode < 300;
     } catch (_) {
       return false;

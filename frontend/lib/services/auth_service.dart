@@ -56,8 +56,11 @@ class AuthService {
   Future<AuthResult> checkHealth() async {
     try {
       final response = await _client
-          .get(Uri.parse('$baseUrl/api/health'))
-          .timeout(const Duration(seconds: 4));
+          .get(
+            Uri.parse('$baseUrl/api/health'),
+            headers: const {'Connection': 'close'},
+          )
+          .timeout(const Duration(seconds: 8));
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode == 200 && data['status'] == 'ok') {
@@ -91,14 +94,17 @@ class AuthService {
       final response = await _client
           .post(
             Uri.parse('$baseUrl/api/auth/login'),
-            headers: const {'Content-Type': 'application/json'},
+            headers: const {
+              'Content-Type': 'application/json',
+              'Connection': 'close',
+            },
             body: jsonEncode({
               'email': email.trim(),
               'phone': normalizedPhone,
               'password': password,
             }),
           )
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 8));
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode == 200 && data['status'] == 'ok') {
@@ -148,7 +154,10 @@ class AuthService {
       final response = await _client
           .post(
             Uri.parse('$baseUrl/api/auth/register'),
-            headers: const {'Content-Type': 'application/json'},
+            headers: const {
+              'Content-Type': 'application/json',
+              'Connection': 'close',
+            },
             body: jsonEncode({
               'name': name.trim(),
               'email': email.trim(),
@@ -159,7 +168,7 @@ class AuthService {
               'city': city.trim(),
             }),
           )
-          .timeout(const Duration(seconds: 6));
+          .timeout(const Duration(seconds: 8));
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if ((response.statusCode == 200 || response.statusCode == 201) &&
