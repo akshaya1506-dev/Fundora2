@@ -6,7 +6,9 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(SQLite3 QUIET)
+find_package(SQLite3 REQUIRED)
+find_package(jsoncpp CONFIG REQUIRED)
+find_package(CURL REQUIRED)
 
 add_library(fundora_core STATIC
     src/fundora_server.cpp
@@ -17,17 +19,24 @@ target_include_directories(fundora_core
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-if(SQLite3_FOUND)
-    if(TARGET SQLite3::SQLite3)
-        target_link_libraries(fundora_core PUBLIC SQLite3::SQLite3)
-    else()
-        target_link_libraries(fundora_core PUBLIC SQLite::SQLite3)
-    endif()
-    target_compile_definitions(fundora_core PUBLIC FUNDORA_HAS_SQLITE3=1)
-    message(STATUS "Fundora backend: SQLite3 found (${SQLite3_VERSION})")
+if(TARGET SQLite3::SQLite3)
+    target_link_libraries(fundora_core PUBLIC SQLite3::SQLite3)
 else()
-    target_compile_definitions(fundora_core PUBLIC FUNDORA_HAS_SQLITE3=0)
-    message(STATUS "Fundora backend: SQLite3 dev package not found, building without direct SQLite3 link")
+    target_link_libraries(fundora_core PUBLIC SQLite::SQLite3)
+endif()
+target_compile_definitions(fundora_core PUBLIC FUNDORA_HAS_SQLITE3=1)
+message(STATUS "Fundora backend: SQLite3 found (${SQLite3_VERSION})")
+
+target_link_libraries(fundora_core PUBLIC JsonCpp::JsonCpp)
+target_compile_definitions(fundora_core PUBLIC FUNDORA_HAS_JSONCPP=1)
+message(STATUS "Fundora backend: JsonCpp found (${jsoncpp_VERSION})")
+
+target_link_libraries(fundora_core PUBLIC CURL::libcurl)
+target_compile_definitions(fundora_core PUBLIC FUNDORA_HAS_CURL=1)
+message(STATUS "Fundora backend: CURL found (${CURL_VERSION_STRING})")
+
+if(WIN32)
+    target_link_libraries(fundora_core PUBLIC ws2_32)
 endif()
 
 if(MSVC)

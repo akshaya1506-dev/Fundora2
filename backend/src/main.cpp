@@ -25,11 +25,14 @@ int main(int argc, char* argv[]) {
     std::cout << server.startup_banner() << '\n';
 
     if (health_check) {
+        std::string db_error;
+        const bool db_ok = server.check_database_connection(&db_error);
         const auto response = server.handle_request("GET", "/api/health");
         std::cout << "Health check [" << response.status_code << "]: " << response.body << '\n';
-        return response.status_code == 200 ? 0 : 1;
+        std::cout << "Database check: " << (db_ok ? "ok" : db_error) << '\n';
+        return (response.status_code == 200 && db_ok) ? 0 : 1;
     }
 
-    std::cout << "Backend scaffold initialized. Add HTTP listener implementation to serve requests.\n";
+    std::cout << "Backend dependencies ready. Add HTTP listener routes to serve requests.\n";
     return 0;
 }

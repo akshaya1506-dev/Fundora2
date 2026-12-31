@@ -22,6 +22,7 @@ public:
 
     const ServerConfig& config() const noexcept;
     ApiResponse handle_request(const std::string& method, const std::string& path) const;
+    bool check_database_connection(std::string* error_out = nullptr) const;
     std::string startup_banner() const;
 
 private:
