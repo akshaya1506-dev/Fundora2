@@ -1,30 +1,21 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:fundora/main.dart';
+import 'package:fundora/theme/fundora_theme.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('FundoraApp applies brand palette and renders home screen', (WidgetTester tester) async {
+    await tester.pumpWidget(const FundoraApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(materialApp.theme?.colorScheme.primary, FundoraColors.royalPurple);
+    expect(materialApp.theme?.colorScheme.secondary, FundoraColors.lavender);
+    expect(materialApp.theme?.colorScheme.tertiary, FundoraColors.coral);
+    expect(materialApp.theme?.scaffoldBackgroundColor, FundoraColors.warmIvory);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Fundora'), findsOneWidget);
+    expect(find.text('Community Finance'), findsOneWidget);
+    expect(find.text('New Contribution'), findsOneWidget);
   });
 }

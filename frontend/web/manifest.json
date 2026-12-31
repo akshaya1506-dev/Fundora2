@@ -1,11 +1,11 @@
 {
-    "name": "fundora",
-    "short_name": "fundora",
+    "name": "Fundora",
+    "short_name": "Fundora",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFF9F2",
+    "theme_color": "#35205B",
+    "description": "Community finance and shared savings app.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
