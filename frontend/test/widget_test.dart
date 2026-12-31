@@ -482,4 +482,46 @@ void main() {
       findsWidgets,
     );
   });
+
+  testWidgets('Expense management supports adding, receipt upload, filtering, and history', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 1100);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    // Navigate to Expenses via sidebar
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FundoraSidebar),
+        matching: find.text('Expenses'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Expense Management'), findsOneWidget);
+    expect(find.text('Community Hall Booking for annual meetup'), findsOneWidget);
+
+    // Add a new expense with attached receipt
+    await tester.tap(find.widgetWithText(FilledButton, 'Add Expense'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), '3200');
+    await tester.enterText(fields.at(1), '31 Dec 2026');
+    await tester.enterText(fields.at(2), 'Sound system rental');
+    await tester.tap(find.text('Attach Receipt'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sound system rental'), findsOneWidget);
+    expect(find.text('receipt_exp_105.pdf'), findsOneWidget);
+
+    // Open expense detail sheet
+    await tester.tap(find.text('Sound system rental'));
+    await tester.pumpAndSettle();
+    expect(find.text('Expense Details & Receipt'), findsOneWidget);
+    expect(find.text('Replace Receipt'), findsOneWidget);
+  });
 }

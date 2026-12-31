@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../screens/contributions_screen.dart';
+import '../screens/expenses_screen.dart';
 import '../screens/funds_screen.dart';
 import '../screens/groups_screen.dart';
 import '../screens/home_screen.dart';
@@ -83,21 +84,7 @@ class _FundoraShellState extends State<FundoraShell> {
       // 3: Contributions
       const ContributionsScreen(),
       // 4: Expenses
-      const ModuleOverviewScreen(
-        title: 'Expenses',
-        subtitle: 'Track approved disbursements and recurring group costs.',
-        icon: Icons.receipt_long_outlined,
-        metrics: [
-          ('This Month', '₹18,400'),
-          ('Pending Approval', '2'),
-          ('Cleared', '14'),
-        ],
-        items: [
-          ('Community Hall Booking', 'Approved by 8 members', '₹8,500'),
-          ('Audit & Record Fee', 'Recurring · Quarterly', '₹2,400'),
-          ('Medical Aid Payout', 'Disbursed · 28 Dec', '₹7,500'),
-        ],
-      ),
+      const ExpensesScreen(),
       // 5: Analytics
       const ModuleOverviewScreen(
         title: 'Analytics',
