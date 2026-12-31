@@ -64,12 +64,45 @@ int run_http_loop(const fundora::FundoraServer& server) {
         if (client_fd < 0) continue;
 #endif
 
-        char buffer[16384];
-        const int received = recv(client_fd, buffer, sizeof(buffer) - 1, 0);
-        if (received > 0) {
-            buffer[received] = '\0';
-            std::string raw(buffer, received);
+        std::string raw;
+        char buffer[4096];
+        size_t header_end = std::string::npos;
+        size_t content_length = 0;
 
+        while (true) {
+            const int received = recv(client_fd, buffer, sizeof(buffer), 0);
+            if (received <= 0) break;
+            raw.append(buffer, received);
+
+            if (header_end == std::string::npos) {
+                header_end = raw.find("\r\n\r\n");
+                if (header_end != std::string::npos) {
+                    std::istringstream hstream(raw.substr(0, header_end));
+                    std::string hline;
+                    while (std::getline(hstream, hline)) {
+                        if (!hline.empty() && hline.back() == '\r') hline.pop_back();
+                        std::string lower = hline;
+                        for (char& c : lower) {
+                            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                        }
+                        if (lower.rfind("content-length:", 0) == 0) {
+                            content_length = static_cast<size_t>(std::strtoul(lower.substr(15).c_str(), nullptr, 10));
+                        }
+                        if (lower == "expect: 100-continue") {
+                            const char* cont = "HTTP/1.1 100 Continue\r\n\r\n";
+                            send(client_fd, cont, 25, 0);
+                        }
+                    }
+                }
+            }
+
+            if (header_end != std::string::npos) {
+                const size_t body_have = raw.size() - (header_end + 4);
+                if (body_have >= content_length) break;
+            }
+        }
+
+        if (!raw.empty()) {
             std::istringstream stream(raw);
             std::string method, path;
             stream >> method >> path;
@@ -85,9 +118,8 @@ int run_http_loop(const fundora::FundoraServer& server) {
             }
 
             std::string req_body;
-            const auto body_pos = raw.find("\r\n\r\n");
-            if (body_pos != std::string::npos) {
-                req_body = raw.substr(body_pos + 4);
+            if (header_end != std::string::npos && raw.size() >= header_end + 4) {
+                req_body = raw.substr(header_end + 4, content_length);
             }
 
             const auto res = server.handle_request(method, path, req_body, auth_header);
