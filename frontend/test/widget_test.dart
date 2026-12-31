@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:fundora/config/api_config.dart';
 import 'package:fundora/main.dart';
 import 'package:fundora/services/auth_service.dart';
 import 'package:fundora/services/fundora_api_client.dart';
@@ -1001,5 +1002,28 @@ void main() {
       'target_amount': 50000,
     });
     expect(createdFund, isTrue);
+  });
+
+  test('ApiConfig and AuthService.checkHealth verify LAN backend connectivity', () async {
+    expect(ApiConfig.lanHost, '10.220.44.7');
+    expect(ApiConfig.port, 8080);
+
+    final mockClient = MockClient((request) async {
+      if (request.url.path == '/api/health') {
+        return http.Response(
+          '{"status":"ok","database_connected":true}',
+          200,
+        );
+      }
+      return http.Response('{"status":"error"}', 500);
+    });
+
+    final auth = AuthService(
+      baseUrl: 'http://10.220.44.7:8080',
+      client: mockClient,
+    );
+    final res = await auth.checkHealth();
+    expect(res.success, isTrue);
+    expect(res.message, contains('10.220.44.7:8080'));
   });
 }
