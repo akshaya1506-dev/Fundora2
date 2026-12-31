@@ -12,6 +12,7 @@ import 'package:fundora/services/session_storage.dart';
 import 'package:fundora/theme/fundora_theme.dart';
 import 'package:fundora/utils/currency_formatter.dart';
 import 'package:fundora/utils/india_locale.dart';
+import 'package:fundora/utils/input_validators.dart';
 import 'package:fundora/utils/report_exporter.dart';
 import 'package:fundora/widgets/fundora_sidebar.dart';
 
@@ -177,7 +178,7 @@ void main() {
     await tester.ensureVisible(find.widgetWithText(FilledButton, 'Create Account'));
     await tester.tap(find.widgetWithText(FilledButton, 'Create Account'));
     await tester.pump();
-    expect(find.text('Enter your full name (at least 2 characters)'), findsOneWidget);
+    expect(find.text('Enter a valid full name (2-80 characters)'), findsOneWidget);
 
     // Fill valid values
     final fields = find.byType(TextFormField);
@@ -932,5 +933,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('அமைப்புகள் & இந்தியா பகுதி'), findsOneWidget);
     expect(find.text('டாஷ்போர்டு'), findsOneWidget);
+  });
+
+  test('InputValidators and protected financial records enforce strong passwords and RBAC', () async {
+    expect(InputValidators.validateStrongPassword('abcdef'), isNotNull);
+    expect(InputValidators.validateStrongPassword('123456'), isNotNull);
+    expect(InputValidators.validateStrongPassword('Fundora123'), isNull);
+    expect(InputValidators.validateIndianMobile('1234567890'), isNotNull);
+    expect(InputValidators.validateIndianMobile('9876543210'), isNull);
+    expect(InputValidators.validatePositiveAmount('-50'), isNotNull);
+    expect(InputValidators.validatePositiveAmount('5000'), isNull);
+
+    final mockClient = MockClient((request) async {
+      final auth = request.headers['Authorization'];
+      if (request.url.path == '/api/finance/records') {
+        if (auth == 'Bearer admin_tok') {
+          return http.Response('{"status":"ok","records":[]}', 200);
+        }
+        return http.Response(
+          '{"status":"error","message":"Access denied: Administrator or Treasurer role required"}',
+          403,
+        );
+      }
+      return http.Response('{"status":"error"}', 404);
+    });
+
+    final service = AuthService(
+      baseUrl: 'http://127.0.0.1:8080',
+      client: mockClient,
+    );
+
+    final memberRes = await service.fetchProtectedFinancialRecords(token: 'member_tok');
+    expect(memberRes.success, isFalse);
+    expect(memberRes.message, contains('Access denied'));
+
+    final adminRes = await service.fetchProtectedFinancialRecords(token: 'admin_tok');
+    expect(adminRes.success, isTrue);
   });
 }

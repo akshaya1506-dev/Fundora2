@@ -9,6 +9,7 @@ class SessionData {
     required this.phone,
     required this.name,
     required this.expiresAt,
+    this.role = 'member',
   });
 
   final String token;
@@ -16,14 +17,19 @@ class SessionData {
   final String phone;
   final String name;
   final DateTime expiresAt;
+  final String role;
 
   bool get isExpired => DateTime.now().isAfter(expiresAt);
+
+  bool get isAuthorizedFinanceRole =>
+      role == 'administrator' || role == 'treasurer';
 
   Map<String, dynamic> toJson() => {
         'token': token,
         'email': email,
         'phone': phone,
         'name': name,
+        'role': role,
         'expires_at': expiresAt.toUtc().toIso8601String(),
       };
 
@@ -32,6 +38,7 @@ class SessionData {
     final email = json['email'] as String?;
     final phone = json['phone'] as String?;
     final name = json['name'] as String?;
+    final role = json['role'] as String?;
     final expiresRaw = json['expires_at'] as String?;
     if (token == null ||
         token.isEmpty ||
@@ -49,6 +56,7 @@ class SessionData {
       email: email,
       phone: phone,
       name: name ?? 'Fundora Member',
+      role: role ?? 'member',
       expiresAt: expiresAt.toLocal(),
     );
   }

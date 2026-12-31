@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/auth_service.dart';
 import '../theme/fundora_theme.dart';
+import '../utils/input_validators.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
@@ -136,12 +137,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             hintText: 'Asha Rao',
                             prefixIcon: Icon(Icons.person_outline),
                           ),
-                          validator: (value) {
-                            if ((value?.trim().length ?? 0) < 2) {
-                              return 'Enter your full name (at least 2 characters)';
-                            }
-                            return null;
-                          },
+                          validator: InputValidators.validateName,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
@@ -152,13 +148,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             hintText: 'asha@example.com',
                             prefixIcon: Icon(Icons.email_outlined),
                           ),
-                          validator: (value) {
-                            final text = value?.trim() ?? '';
-                            if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
-                              return 'Enter a valid email address';
-                            }
-                            return null;
-                          },
+                          validator: InputValidators.validateEmail,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
@@ -186,13 +176,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                           ),
-                          validator: (value) {
-                            final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
-                            if (!RegExp(r'^[6-9]\d{9}$').hasMatch(digits)) {
-                              return 'Enter a valid 10-digit +91 mobile number';
-                            }
-                            return null;
-                          },
+                          validator: InputValidators.validateIndianMobile,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
@@ -200,7 +184,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           obscureText: _obscurePassword,
                           decoration: InputDecoration(
                             labelText: 'Password',
-                            hintText: 'At least 6 characters',
+                            hintText: 'Letters & numbers (min 6 chars)',
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
                               tooltip: _obscurePassword ? 'Show password' : 'Hide password',
@@ -213,12 +197,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   setState(() => _obscurePassword = !_obscurePassword),
                             ),
                           ),
-                          validator: (value) {
-                            if ((value ?? '').length < 6) {
-                              return 'Password must be at least 6 characters';
-                            }
-                            return null;
-                          },
+                          validator: InputValidators.validateStrongPassword,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(

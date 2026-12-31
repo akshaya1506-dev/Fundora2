@@ -76,6 +76,7 @@ class AuthService {
           email: (user['email'] as String?) ?? email.trim(),
           phone: (user['phone'] as String?) ?? normalizedPhone,
           name: (user['name'] as String?) ?? 'Fundora Member',
+          role: (user['role'] as String?) ?? 'member',
           expiresAt: DateTime.now().add(sessionStorage.sessionDuration),
         );
         await sessionStorage.saveSession(session);
@@ -139,6 +140,7 @@ class AuthService {
           email: email.trim(),
           phone: normalizedPhone,
           name: name.trim(),
+          role: communityRole.toLowerCase(),
           expiresAt: DateTime.now().add(sessionStorage.sessionDuration),
         );
         await sessionStorage.saveSession(session);
@@ -184,6 +186,40 @@ class AuthService {
       return AuthResult(
         success: false,
         message: (data['message'] as String?) ?? 'Unable to send reset request',
+      );
+    } catch (_) {
+      return const AuthResult(
+        success: false,
+        message: 'Unable to reach C++ backend server.',
+      );
+    }
+  }
+
+  Future<AuthResult> fetchProtectedFinancialRecords({
+    required String token,
+  }) async {
+    try {
+      final response = await _client
+          .get(
+            Uri.parse('$baseUrl/api/finance/records'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 6));
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 && data['status'] == 'ok') {
+        return const AuthResult(
+          success: true,
+          message: 'Protected financial records loaded',
+        );
+      }
+
+      return AuthResult(
+        success: false,
+        message: (data['message'] as String?) ?? 'Access denied',
       );
     } catch (_) {
       return const AuthResult(

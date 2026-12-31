@@ -9,8 +9,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SQLite3 REQUIRED)
 find_package(jsoncpp CONFIG REQUIRED)
 find_package(CURL REQUIRED)
+find_package(OpenSSL REQUIRED)
 
 add_library(fundora_core STATIC
+    src/fundora_security.cpp
     src/fundora_server.cpp
 )
 
@@ -34,6 +36,10 @@ message(STATUS "Fundora backend: JsonCpp found (${jsoncpp_VERSION})")
 target_link_libraries(fundora_core PUBLIC CURL::libcurl)
 target_compile_definitions(fundora_core PUBLIC FUNDORA_HAS_CURL=1)
 message(STATUS "Fundora backend: CURL found (${CURL_VERSION_STRING})")
+
+target_link_libraries(fundora_core PUBLIC OpenSSL::Crypto)
+target_compile_definitions(fundora_core PUBLIC FUNDORA_HAS_OPENSSL=1)
+message(STATUS "Fundora backend: OpenSSL found (${OPENSSL_VERSION})")
 
 if(WIN32)
     target_link_libraries(fundora_core PUBLIC ws2_32)

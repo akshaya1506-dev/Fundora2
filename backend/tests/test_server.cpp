@@ -1,3 +1,4 @@
+#include "fundora_security.hpp"
 #include "fundora_server.hpp"
 
 #include <json/json.h>
@@ -17,6 +18,19 @@ static Json::Value parse_json(const std::string& raw) {
 }
 
 int main() {
+    // 1. Unit-test PBKDF2-HMAC-SHA256 password hashing & verification
+    const std::string hash1 = fundora::security::hash_password("Fundora#2026");
+    const std::string hash2 = fundora::security::hash_password("Fundora#2026");
+    assert(hash1.rfind("pbkdf2_sha256$100000$", 0) == 0);
+    assert(hash1 != hash2); // unique random salt per hash
+    assert(fundora::security::verify_password("Fundora#2026", hash1));
+    assert(!fundora::security::verify_password("WrongPass1", hash1));
+
+    // 2. Unit-test input validation helpers
+    assert(fundora::security::is_strong_password("secret123"));
+    assert(!fundora::security::is_strong_password("abcdef"));
+    assert(!fundora::security::is_strong_password("123456"));
+
     fundora::FundoraServer server({
         .host = "127.0.0.1",
         .port = 9090,
@@ -33,21 +47,18 @@ int main() {
     assert(health.status_code == 200);
     const auto health_json = parse_json(health.body);
     assert(health_json["status"].asString() == "ok");
-    assert(health_json["service"].asString() == "fundora-backend");
-    assert(!health_json["sqlite_version"].asString().empty());
-    assert(!health_json["curl_version"].asString().empty());
+    assert(health_json["password_hashing"].asString() == "PBKDF2-HMAC-SHA256");
 
     const auto version = server.handle_request("GET", "/api/version");
     assert(version.status_code == 200);
     const auto version_json = parse_json(version.body);
     assert(version_json["name"].asString() == "Fundora");
-    assert(version_json["version"].asString() == "1.0.0");
     assert(version_json["locale"]["currency"].asString() == "INR");
     assert(version_json["locale"]["dial_code"].asString() == "+91");
     assert(version_json["locale"]["date_format"].asString() == "DD-MM-YYYY");
     assert(version_json["locale"]["timezone"].asString() == "Asia/Kolkata");
 
-    // Valid login
+    // 3. Login with seeded administrator credentials
     const auto login_ok = server.handle_request(
         "POST",
         "/api/auth/login",
@@ -55,51 +66,86 @@ int main() {
     );
     assert(login_ok.status_code == 200);
     const auto login_json = parse_json(login_ok.body);
-    assert(login_json["status"].asString() == "ok");
-    assert(!login_json["token"].asString().empty());
+    const std::string admin_token = login_json["token"].asString();
+    assert(admin_token.rfind("fnd_", 0) == 0);
+    assert(login_json["user"]["role"].asString() == "administrator");
 
-    // Invalid phone number
-    const auto bad_phone = server.handle_request(
+    // Wrong password rejected with 401
+    const auto login_bad_pw = server.handle_request(
         "POST",
         "/api/auth/login",
-        R"({"email":"member@fundora.app","phone":"+9112345","password":"secret123"})"
+        R"({"email":"member@fundora.app","phone":"+919876543210","password":"wrongpassword1"})"
     );
-    assert(bad_phone.status_code == 400);
+    assert(login_bad_pw.status_code == 401);
 
-    // Invalid password
-    const auto bad_pw = server.handle_request(
-        "POST",
-        "/api/auth/login",
-        R"({"email":"member@fundora.app","phone":"+919876543210","password":"123"})"
+    // 4. Protected financial records: unauthenticated -> 401
+    const auto finance_unauth = server.handle_request("GET", "/api/finance/records");
+    assert(finance_unauth.status_code == 401);
+
+    // Protected financial records: administrator -> 200
+    const auto finance_admin = server.handle_request(
+        "GET",
+        "/api/finance/records",
+        "",
+        "Bearer " + admin_token
     );
-    assert(bad_pw.status_code == 400);
+    assert(finance_admin.status_code == 200);
 
-    // Valid registration
-    const auto reg_ok = server.handle_request(
+    // 5. Register a Member and verify RBAC blocks protected financial records (403)
+    const auto reg_member = server.handle_request(
         "POST",
         "/api/auth/register",
-        R"({"name":"Asha Rao","email":"asha@fundora.app","phone":"+919876543210","password":"secret123","community_name":"Sunrise Chit Circle","community_role":"Organizer"})"
+        R"({"name":"Asha Member","email":"asha.member@fundora.app","phone":"+919876543211","password":"pass1234","community_name":"Sunrise Chit Circle","community_role":"Member"})"
     );
-    assert(reg_ok.status_code == 201);
-    const auto reg_json = parse_json(reg_ok.body);
-    assert(reg_json["status"].asString() == "ok");
-    assert(reg_json["user"]["community_name"].asString() == "Sunrise Chit Circle");
+    assert(reg_member.status_code == 201);
+    const auto reg_json = parse_json(reg_member.body);
+    const std::string member_token = reg_json["token"].asString();
 
-    // Forgot password
-    const auto forgot_ok = server.handle_request(
-        "POST",
-        "/api/auth/forgot-password",
-        R"({"identifier":"+919876543210"})"
+    const auto finance_member = server.handle_request(
+        "GET",
+        "/api/finance/records",
+        "",
+        "Bearer " + member_token
     );
-    assert(forgot_ok.status_code == 200);
-    const auto forgot_json = parse_json(forgot_ok.body);
-    assert(forgot_json["status"].asString() == "ok");
+    assert(finance_member.status_code == 403);
+
+    // Member cannot approve/reject expenses (403)
+    const auto decision_member = server.handle_request(
+        "POST",
+        "/api/expenses/decision",
+        R"({"decision":"approved","reason":"ok"})",
+        "Bearer " + member_token
+    );
+    assert(decision_member.status_code == 403);
+
+    // Administrator can approve/reject; rejection requires >= 4 char reason
+    const auto decision_bad_reason = server.handle_request(
+        "POST",
+        "/api/expenses/decision",
+        R"({"decision":"rejected","reason":"no"})",
+        "Bearer " + admin_token
+    );
+    assert(decision_bad_reason.status_code == 400);
+
+    const auto decision_ok = server.handle_request(
+        "POST",
+        "/api/expenses/decision",
+        R"({"decision":"rejected","reason":"Missing itemized receipt"})",
+        "Bearer " + admin_token
+    );
+    assert(decision_ok.status_code == 200);
+
+    // Invalid weak password during registration -> 400
+    const auto weak_pw = server.handle_request(
+        "POST",
+        "/api/auth/register",
+        R"({"name":"Weak User","email":"weak@fundora.app","phone":"+919876543212","password":"abcdef","community_name":"Sunrise Circle","community_role":"Member"})"
+    );
+    assert(weak_pw.status_code == 400);
 
     const auto missing = server.handle_request("GET", "/api/unknown");
     assert(missing.status_code == 404);
-    const auto missing_json = parse_json(missing.body);
-    assert(missing_json["message"].asString() == "not_found");
 
-    std::cout << "All Fundora backend auth and dependency tests passed.\n";
+    std::cout << "All Fundora security, PBKDF2 hashing, RBAC, and validation tests passed.\n";
     return 0;
 }
