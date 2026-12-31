@@ -1,15 +1,14 @@
 # apk/
 
-Release APKs are copied here after a build. Generated artifacts — do not edit by hand.
+Release APKs for **Fundora** (Application ID: `479`) are copied here after building.
+
+- **Latest Build:** `fundora-1.0.0.apk` (`52.1 MB` / `54,631,328` bytes)
+- **Source Build Output:** `frontend/build/app/outputs/flutter-apk/app-release.apk`
 
 ```powershell
-cd ..\Source-Code
+cd ..\frontend
 flutter build apk --release
-Copy-Item ..\Source-Code\build\app\outputs\flutter-apk\app-release.apk .\<app_name>-1.0.0.apk
+Copy-Item .\build\app\outputs\flutter-apk\app-release.apk ..\apk\fundora-1.0.0.apk -Force
 ```
 
-Install on a connected phone with `adb install -r <file>.apk`, or with
-`flutter install` from `Source-Code/`.
-
-Release builds currently use the Flutter debug signing config. Configure a production
-keystore before publishing to a store.
+Install on a connected Android phone with `adb install -r fundora-1.0.0.apk`, or copy `fundora-1.0.0.apk` directly to the device and install via Files.
