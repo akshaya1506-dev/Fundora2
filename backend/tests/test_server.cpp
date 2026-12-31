@@ -43,11 +43,48 @@ int main() {
     assert(version_json["name"].asString() == "Fundora");
     assert(version_json["version"].asString() == "1.0.0");
 
+    // Valid login
+    const auto login_ok = server.handle_request(
+        "POST",
+        "/api/auth/login",
+        R"({"email":"member@fundora.app","phone":"+919876543210","password":"secret123"})"
+    );
+    assert(login_ok.status_code == 200);
+    const auto login_json = parse_json(login_ok.body);
+    assert(login_json["status"].asString() == "ok");
+    assert(!login_json["token"].asString().empty());
+
+    // Invalid phone number
+    const auto bad_phone = server.handle_request(
+        "POST",
+        "/api/auth/login",
+        R"({"email":"member@fundora.app","phone":"+9112345","password":"secret123"})"
+    );
+    assert(bad_phone.status_code == 400);
+
+    // Invalid password
+    const auto bad_pw = server.handle_request(
+        "POST",
+        "/api/auth/login",
+        R"({"email":"member@fundora.app","phone":"+919876543210","password":"123"})"
+    );
+    assert(bad_pw.status_code == 400);
+
+    // Forgot password
+    const auto forgot_ok = server.handle_request(
+        "POST",
+        "/api/auth/forgot-password",
+        R"({"identifier":"+919876543210"})"
+    );
+    assert(forgot_ok.status_code == 200);
+    const auto forgot_json = parse_json(forgot_ok.body);
+    assert(forgot_json["status"].asString() == "ok");
+
     const auto missing = server.handle_request("GET", "/api/unknown");
     assert(missing.status_code == 404);
     const auto missing_json = parse_json(missing.body);
-    assert(missing_json["error"].asString() == "not_found");
+    assert(missing_json["message"].asString() == "not_found");
 
-    std::cout << "All Fundora backend dependency tests passed.\n";
+    std::cout << "All Fundora backend auth and dependency tests passed.\n";
     return 0;
 }

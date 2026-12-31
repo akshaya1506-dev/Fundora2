@@ -4,6 +4,7 @@
 #include <sqlite3.h>
 #include <curl/curl.h>
 
+#include <cctype>
 #include <sstream>
 
 namespace fundora {
@@ -14,6 +15,41 @@ std::string serialize_json(const Json::Value& value) {
     Json::StreamWriterBuilder builder;
     builder["indentation"] = "";
     return Json::writeString(builder, value);
+}
+
+bool parse_json_body(const std::string& raw, Json::Value& root, std::string& error) {
+    Json::CharReaderBuilder builder;
+    std::istringstream stream(raw);
+    return Json::parseFromStream(builder, stream, &root, &error);
+}
+
+bool is_valid_email(const std::string& email) {
+    const auto at = email.find('@');
+    const auto dot = email.rfind('.');
+    return at != std::string::npos && at > 0 && dot != std::string::npos && dot > at + 1 && dot + 1 < email.size();
+}
+
+bool is_valid_indian_mobile(const std::string& phone) {
+    std::string digits = phone;
+    if (digits.rfind("+91", 0) == 0) {
+        digits = digits.substr(3);
+    }
+    std::string clean;
+    for (char ch : digits) {
+        if (std::isdigit(static_cast<unsigned char>(ch))) {
+            clean.push_back(ch);
+        } else if (ch != ' ' && ch != '-') {
+            return false;
+        }
+    }
+    return clean.size() == 10 && clean[0] >= '6' && clean[0] <= '9';
+}
+
+ApiResponse json_error(int code, const std::string& message) {
+    Json::Value payload;
+    payload["status"] = "error";
+    payload["message"] = message;
+    return {code, "application/json", serialize_json(payload)};
 }
 
 } // namespace
@@ -47,7 +83,11 @@ bool FundoraServer::check_database_connection(std::string* error_out) const {
     return true;
 }
 
-ApiResponse FundoraServer::handle_request(const std::string& method, const std::string& path) const {
+ApiResponse FundoraServer::handle_request(
+    const std::string& method,
+    const std::string& path,
+    const std::string& body
+) const {
     if (method == "GET" && path == "/api/health") {
         Json::Value payload;
         payload["status"] = "ok";
@@ -64,9 +104,60 @@ ApiResponse FundoraServer::handle_request(const std::string& method, const std::
         return {200, "application/json", serialize_json(payload)};
     }
 
-    Json::Value error;
-    error["error"] = "not_found";
-    return {404, "application/json", serialize_json(error)};
+    if (method == "POST" && path == "/api/auth/login") {
+        Json::Value req;
+        std::string parse_err;
+        if (!parse_json_body(body, req, parse_err)) {
+            return json_error(400, "Invalid JSON payload");
+        }
+
+        const std::string email = req.get("email", "").asString();
+        const std::string phone = req.get("phone", "").asString();
+        const std::string password = req.get("password", "").asString();
+
+        if (!is_valid_email(email)) {
+            return json_error(400, "Please enter a valid email address");
+        }
+        if (!is_valid_indian_mobile(phone)) {
+            return json_error(400, "Please enter a valid +91 10-digit mobile number");
+        }
+        if (password.size() < 6) {
+            return json_error(400, "Password must be at least 6 characters");
+        }
+
+        Json::Value user;
+        user["email"] = email;
+        user["phone"] = phone;
+        user["name"] = "Fundora Member";
+
+        Json::Value payload;
+        payload["status"] = "ok";
+        payload["message"] = "Login successful";
+        payload["token"] = "fundora_session_token_v1";
+        payload["user"] = user;
+        return {200, "application/json", serialize_json(payload)};
+    }
+
+    if (method == "POST" && path == "/api/auth/forgot-password") {
+        Json::Value req;
+        std::string parse_err;
+        if (!parse_json_body(body, req, parse_err)) {
+            return json_error(400, "Invalid JSON payload");
+        }
+
+        const std::string identifier = req.get("identifier", "").asString();
+        if (!is_valid_email(identifier) && !is_valid_indian_mobile(identifier)) {
+            return json_error(400, "Enter a valid email or +91 mobile number");
+        }
+
+        Json::Value payload;
+        payload["status"] = "ok";
+        payload["message"] = "Password reset link sent";
+        payload["identifier"] = identifier;
+        return {200, "application/json", serialize_json(payload)};
+    }
+
+    return json_error(404, "not_found");
 }
 
 std::string FundoraServer::startup_banner() const {

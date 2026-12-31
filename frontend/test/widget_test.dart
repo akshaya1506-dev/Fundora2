@@ -1,17 +1,80 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:fundora/main.dart';
+import 'package:fundora/services/auth_service.dart';
 import 'package:fundora/theme/fundora_theme.dart';
 import 'package:fundora/widgets/fundora_sidebar.dart';
 
 void main() {
+  testWidgets('LoginScreen shows email, +91 phone, password toggle, forgot password, and connects to backend', (WidgetTester tester) async {
+    final mockClient = MockClient((request) async {
+      if (request.url.path == '/api/auth/login') {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['email'], 'member@fundora.app');
+        expect(body['phone'], '+919876543210');
+        return http.Response(
+          jsonEncode({
+            'status': 'ok',
+            'message': 'Login successful',
+            'token': 'test_token',
+          }),
+          200,
+        );
+      }
+      if (request.url.path == '/api/auth/forgot-password') {
+        return http.Response(
+          jsonEncode({
+            'status': 'ok',
+            'message': 'Password reset link sent',
+          }),
+          200,
+        );
+      }
+      return http.Response('{"status":"error"}', 404);
+    });
+
+    await tester.pumpWidget(
+      FundoraApp(
+        authService: AuthService(
+          baseUrl: 'http://127.0.0.1:8080',
+          client: mockClient,
+        ),
+      ),
+    );
+
+    expect(find.text('Welcome to Fundora'), findsOneWidget);
+    expect(find.text('+91'), findsOneWidget);
+    expect(find.text('Forgot Password?'), findsOneWidget);
+
+    // Toggle show/hide password
+    expect(find.byTooltip('Show password'), findsOneWidget);
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    expect(find.byTooltip('Hide password'), findsOneWidget);
+
+    // Fill fields and sign in
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'member@fundora.app');
+    await tester.enterText(fields.at(1), '9876543210');
+    await tester.enterText(fields.at(2), 'secret123');
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+
+    // Transitions to authenticated shell
+    expect(find.text('Total Pooled Savings'), findsOneWidget);
+  });
+
   testWidgets('FundoraApp applies brand palette and renders mobile NavigationBar + drawer', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const FundoraApp());
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
 
     final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(materialApp.theme?.colorScheme.primary, FundoraColors.royalPurple);
@@ -33,7 +96,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const FundoraApp());
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
 
     final sidebar = tester.widget<FundoraSidebar>(find.byType(FundoraSidebar));
     expect(sidebar.collapsed, isTrue);
@@ -46,7 +109,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const FundoraApp());
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
 
     final sidebar = tester.widget<FundoraSidebar>(find.byType(FundoraSidebar));
     expect(sidebar.collapsed, isFalse);
@@ -82,7 +145,9 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const FundoraApp(forcePreviewFrame: true));
+    await tester.pumpWidget(
+      const FundoraApp(forcePreviewFrame: true, startAuthenticated: true),
+    );
 
     expect(find.text('Fundora Browser Preview'), findsOneWidget);
     expect(find.text('9:41'), findsOneWidget);

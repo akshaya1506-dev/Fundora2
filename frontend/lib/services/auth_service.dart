@@ -1,0 +1,105 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+class AuthResult {
+  const AuthResult({
+    required this.success,
+    required this.message,
+    this.token,
+  });
+
+  final bool success;
+  final String message;
+  final String? token;
+}
+
+class AuthService {
+  AuthService({
+    String? baseUrl,
+    http.Client? client,
+  })  : baseUrl = baseUrl ?? _defaultBaseUrl(),
+        _client = client ?? http.Client();
+
+  final String baseUrl;
+  final http.Client _client;
+
+  static String _defaultBaseUrl() {
+    if (kIsWeb) return 'http://127.0.0.1:8080';
+    return 'http://10.0.2.2:8080';
+  }
+
+  Future<AuthResult> login({
+    required String email,
+    required String phoneNumber,
+    required String password,
+  }) async {
+    final normalizedPhone = phoneNumber.startsWith('+91')
+        ? phoneNumber
+        : '+91${phoneNumber.replaceAll(RegExp(r'[\s-]'), '')}';
+
+    try {
+      final response = await _client
+          .post(
+            Uri.parse('$baseUrl/api/auth/login'),
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'email': email.trim(),
+              'phone': normalizedPhone,
+              'password': password,
+            }),
+          )
+          .timeout(const Duration(seconds: 6));
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 && data['status'] == 'ok') {
+        return AuthResult(
+          success: true,
+          message: (data['message'] as String?) ?? 'Login successful',
+          token: data['token'] as String?,
+        );
+      }
+
+      return AuthResult(
+        success: false,
+        message: (data['message'] as String?) ?? 'Invalid credentials',
+      );
+    } catch (_) {
+      return const AuthResult(
+        success: false,
+        message: 'Unable to reach C++ backend server. Start fundora_server and try again.',
+      );
+    }
+  }
+
+  Future<AuthResult> forgotPassword({required String identifier}) async {
+    try {
+      final response = await _client
+          .post(
+            Uri.parse('$baseUrl/api/auth/forgot-password'),
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode({'identifier': identifier.trim()}),
+          )
+          .timeout(const Duration(seconds: 6));
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 && data['status'] == 'ok') {
+        return AuthResult(
+          success: true,
+          message: (data['message'] as String?) ?? 'Password reset link sent',
+        );
+      }
+
+      return AuthResult(
+        success: false,
+        message: (data['message'] as String?) ?? 'Unable to send reset request',
+      );
+    } catch (_) {
+      return const AuthResult(
+        success: false,
+        message: 'Unable to reach C++ backend server.',
+      );
+    }
+  }
+}
