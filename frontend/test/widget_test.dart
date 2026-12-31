@@ -10,6 +10,7 @@ import 'package:fundora/main.dart';
 import 'package:fundora/services/auth_service.dart';
 import 'package:fundora/services/session_storage.dart';
 import 'package:fundora/theme/fundora_theme.dart';
+import 'package:fundora/utils/currency_formatter.dart';
 import 'package:fundora/widgets/fundora_sidebar.dart';
 
 void main() {
@@ -251,7 +252,13 @@ void main() {
       'Profile',
       'Layouts',
     ]) {
-      expect(find.text(label), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(FundoraSidebar),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+      );
     }
 
     await tester.tap(find.text('Analytics'));
@@ -282,5 +289,35 @@ void main() {
     await tester.tap(find.text('Desktop'));
     await tester.pumpAndSettle();
     expect(find.byType(FundoraSidebar), findsOneWidget);
+  });
+
+  testWidgets('Dashboard displays INR KPIs, charts, and filterable recent activities', (WidgetTester tester) async {
+    expect(formatInr(148500), '₹1,48,500');
+    expect(formatInr(-8500, showSign: true), '-₹8,500');
+    expect(formatInr(5000, showSign: true), '+₹5,000');
+
+    tester.view.physicalSize = const Size(1440, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Total Funds'), findsOneWidget);
+    expect(find.text('Available Balance'), findsWidgets);
+    expect(find.text('Contributions vs Expenses (INR)'), findsOneWidget);
+    expect(find.text('Fund Allocation'), findsOneWidget);
+    expect(find.text('Recent Activities'), findsOneWidget);
+    expect(find.text('₹1,48,500'), findsWidgets);
+    expect(find.text('₹1,76,900'), findsOneWidget);
+    expect(find.text('₹28,400'), findsOneWidget);
+    expect(find.text('₹1,20,100'), findsOneWidget);
+
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Expenses'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Expenses'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Community Hall Booking'), findsOneWidget);
+    expect(find.text('Neighborhood Chit Contribution'), findsNothing);
   });
 }
