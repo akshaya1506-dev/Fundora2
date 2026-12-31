@@ -92,6 +92,7 @@ class SessionStorage {
 
   Future<void> clearSession() async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(storageKey, '');
     await prefs.remove(storageKey);
   }
 }

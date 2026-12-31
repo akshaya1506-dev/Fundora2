@@ -95,12 +95,14 @@ class FundoraSidebar extends StatelessWidget {
     required this.onSelect,
     this.collapsed = false,
     this.onToggleCollapse,
+    this.onLogout,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelect;
   final bool collapsed;
   final VoidCallback? onToggleCollapse;
+  final VoidCallback? onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -127,6 +129,42 @@ class FundoraSidebar extends StatelessWidget {
               ),
             ),
             const Divider(color: Color(0xFF4A3670), height: 1),
+            if (onLogout != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    onTap: onLogout,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      height: 40,
+                      padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 12),
+                      child: Row(
+                        mainAxisAlignment:
+                            collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.logout, color: FundoraColors.coral, size: 19),
+                          if (!collapsed) ...[
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Text(
+                                'Log Out',
+                                style: TextStyle(
+                                  color: FundoraColors.coral,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             _SidebarFooter(collapsed: collapsed, onProfileTap: () => onSelect(9)),
           ],
         ),

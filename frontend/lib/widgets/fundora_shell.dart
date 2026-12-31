@@ -23,6 +23,47 @@ class _FundoraShellState extends State<FundoraShell> {
   int _selectedIndex = 0;
   bool _sidebarCollapsed = false;
 
+  Future<void> _confirmAndLogout() async {
+    final callback = widget.onLogout;
+    if (callback == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: FundoraColors.warmIvory,
+        title: const Text(
+          'Log out of Fundora?',
+          style: TextStyle(
+            color: FundoraColors.royalPurple,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: const Text(
+          'Your saved session on this device will be cleared and you will need to sign in again.',
+          style: TextStyle(color: FundoraColors.textMuted),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).pop(true),
+            icon: const Icon(Icons.logout, size: 18),
+            label: const Text('Log Out'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
+        if (mounted) Navigator.of(context).pop();
+      }
+      callback();
+    }
+  }
+
   void _selectIndex(int index, {bool closeDrawer = false}) {
     setState(() => _selectedIndex = index);
     if (closeDrawer && (_scaffoldKey.currentState?.isDrawerOpen ?? false)) {
@@ -135,7 +176,7 @@ class _FundoraShellState extends State<FundoraShell> {
         ],
       ),
       // 9: Profile
-      ProfileScreen(onLogout: widget.onLogout),
+      ProfileScreen(onLogout: widget.onLogout == null ? null : _confirmAndLogout),
       // 10: Layouts
       const ModuleOverviewScreen(
         title: 'Layouts',
@@ -177,6 +218,7 @@ class _FundoraShellState extends State<FundoraShell> {
                   child: FundoraSidebar(
                     selectedIndex: _selectedIndex,
                     onSelect: (index) => _selectIndex(index, closeDrawer: true),
+                    onLogout: widget.onLogout == null ? null : _confirmAndLogout,
                   ),
                 )
               : null,
@@ -205,7 +247,7 @@ class _FundoraShellState extends State<FundoraShell> {
                 IconButton(
                   tooltip: 'Log out',
                   icon: const Icon(Icons.logout),
-                  onPressed: widget.onLogout,
+                  onPressed: _confirmAndLogout,
                 ),
               Padding(
                 padding: const EdgeInsets.only(right: 12),
@@ -238,6 +280,7 @@ class _FundoraShellState extends State<FundoraShell> {
                   onToggleCollapse: isTablet
                       ? null
                       : () => setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+                  onLogout: widget.onLogout == null ? null : _confirmAndLogout,
                 ),
               Expanded(
                 child: IndexedStack(

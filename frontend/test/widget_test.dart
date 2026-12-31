@@ -36,7 +36,19 @@ void main() {
 
     expect(find.text('Total Pooled Savings'), findsOneWidget);
 
+    // Open confirmation dialog and cancel -> stays logged in
     await tester.tap(find.byTooltip('Log out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Log out of Fundora?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Total Pooled Savings'), findsOneWidget);
+    expect(await storage.loadValidSession(), isNotNull);
+
+    // Open confirmation dialog and confirm -> clears session and returns to login
+    await tester.tap(find.byTooltip('Log out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Log Out'));
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome to Fundora'), findsOneWidget);
