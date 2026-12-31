@@ -31,8 +31,8 @@ if not exist "%BACKEND_EXE%" (
     echo [1/3] C++ backend binary found.
 )
 
-echo [2/3] Starting C++ REST API & SQLite server on http://127.0.0.1:8080 ...
-start "Fundora C++ Backend (8080)" cmd /k "cd /d "%ROOT_DIR%" && "%BACKEND_EXE%" --serve --port 8080 --db "%DB_PATH%""
+echo [2/3] Starting C++ REST API & SQLite server on http://0.0.0.0:8080 ...
+start "Fundora C++ Backend (8080)" cmd /k "cd /d "%ROOT_DIR%" && "%BACKEND_EXE%" --serve --host 0.0.0.0 --port 8080 --db "%DB_PATH%""
 
 timeout /t 2 /nobreak >nul
 
