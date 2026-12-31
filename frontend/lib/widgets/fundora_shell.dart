@@ -8,6 +8,7 @@ import '../screens/groups_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/module_overview_screen.dart';
 import '../screens/profile_screen.dart';
+import '../screens/reports_screen.dart';
 import '../theme/fundora_theme.dart';
 import 'fundora_sidebar.dart';
 import 'responsive_layout.dart';
@@ -89,21 +90,7 @@ class _FundoraShellState extends State<FundoraShell> {
       // 5: Analytics
       const AnalyticsScreen(),
       // 6: Reports
-      const ModuleOverviewScreen(
-        title: 'Reports',
-        subtitle: 'Downloadable statements and transparent circle summaries.',
-        icon: Icons.assessment_outlined,
-        metrics: [
-          ('Statements Ready', '6'),
-          ('Last Generated', '30 Dec'),
-          ('Format', 'PDF / CSV'),
-        ],
-        items: [
-          ('December Pool Ledger', 'All transactions verified', 'Ready'),
-          ('Annual Member Summary', 'FY 2026–27 preview', 'Ready'),
-          ('Payout Schedule Sheet', 'Next 6 cycles', 'Ready'),
-        ],
-      ),
+      const ReportsScreen(),
       // 7: Notifications
       const ModuleOverviewScreen(
         title: 'Notifications',

@@ -11,6 +11,7 @@ import 'package:fundora/services/auth_service.dart';
 import 'package:fundora/services/session_storage.dart';
 import 'package:fundora/theme/fundora_theme.dart';
 import 'package:fundora/utils/currency_formatter.dart';
+import 'package:fundora/utils/report_exporter.dart';
 import 'package:fundora/widgets/fundora_sidebar.dart';
 
 void main() {
@@ -653,5 +654,62 @@ void main() {
 
     expect(find.text('Collected: ₹38,500'), findsOneWidget);
     expect(find.text('Remaining: ₹32,500'), findsOneWidget);
+  });
+
+  testWidgets('Financial reports generate monthly/yearly contribution & expense reports with PDF and CSV export', (WidgetTester tester) async {
+    final pdfBytes = buildPdfReport(
+      title: 'Fundora Test Report',
+      subtitle: 'Period: December 2026',
+      headers: const ['Date', 'Amount'],
+      rows: const [
+        ['31 Dec 2026', '₹5,000'],
+      ],
+      summaryPairs: const [('Total', '₹5,000')],
+    );
+    expect(String.fromCharCodes(pdfBytes.take(8)), '%PDF-1.4');
+
+    tester.view.physicalSize = const Size(1440, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const FundoraApp(startAuthenticated: true));
+    await tester.pumpAndSettle();
+
+    // Navigate to Reports via sidebar
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FundoraSidebar),
+        matching: find.text('Reports'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Financial Reports'), findsOneWidget);
+    expect(find.text('Contribution Report · December 2026 (3 entries)'), findsOneWidget);
+    expect(find.text('UPI-4361982014'), findsOneWidget);
+
+    // Switch to Expense Report
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Expense Report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Expense Report · December 2026 (2 entries)'), findsOneWidget);
+    expect(find.text('Community Hall Booking'), findsOneWidget);
+
+    // Switch to Yearly period
+    await tester.tap(find.text('Yearly'));
+    await tester.pumpAndSettle();
+    expect(find.text('Expense Report · Annual FY 2026 (4 entries)'), findsOneWidget);
+
+    // Export CSV
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Export CSV'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('CSV Export Ready'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    // Export PDF
+    await tester.tap(find.widgetWithText(FilledButton, 'Export PDF'));
+    await tester.pumpAndSettle();
+    expect(find.text('PDF Report Generated'), findsOneWidget);
+    expect(find.text('Download PDF'), findsOneWidget);
   });
 }
